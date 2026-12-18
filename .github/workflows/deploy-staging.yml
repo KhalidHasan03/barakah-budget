@@ -36,10 +36,36 @@ jobs:
       name: staging
       url: https://${{ vars.STAGING_DOMAIN }}
     steps:
-      - uses: actions/checkout@v7
+      # Until the staging server exists, skip the deploy (images are still built and pushed).
+      - id: secrets
+        name: Check deploy secrets
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          STAGING_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          STAGING_ENV_FILE: ${{ secrets.STAGING_ENV_FILE }}
+        run: |
+          missing=()
+          for name in STAGING_HOST STAGING_SSH_KEY STAGING_KNOWN_HOSTS STAGING_ENV_FILE; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Staging deploy skipped::Missing secrets in the 'staging' environment: ${missing[*]}. See docs/runbooks/github-settings.md."
+            {
+              echo "### Staging deploy skipped"
+              echo "Add these secrets to the \`staging\` environment, then re-run this workflow:"
+              for m in "${missing[@]}"; do echo "- \`$m\`"; done
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.ci.outputs.sha }}
-      - uses: ./.github/actions/remote-deploy
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: ./.github/actions/remote-deploy
         with:
           host: ${{ secrets.STAGING_HOST }}
           ssh-key: ${{ secrets.STAGING_SSH_KEY }}
