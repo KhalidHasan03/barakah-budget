@@ -261,10 +261,8 @@ describe('transactions', () => {
       (await m.get(`${q}&cursor=${p1.nextCursor}`).expect(200)).body,
     );
     expect(p2.items.map((t) => t.occurredOn)).toEqual(['2026-01-10', '2026-01-05']);
-    const p3 = TransactionPageSchema.parse(
-      (await m.get(`${q}&cursor=${p2.nextCursor}`).expect(200)).body,
-    );
-    expect(p3).toEqual({ items: [], nextCursor: null });
+    // The last page says so: no cursor, no extra empty page.
+    expect(p2.nextCursor).toBeNull();
   });
 
   test('a cursor from another ledger is rejected', async () => {
