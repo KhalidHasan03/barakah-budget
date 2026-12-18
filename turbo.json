@@ -1,6 +1,12 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalPassThroughEnv": ["APP_ENV", "DATABASE_URL", "DATABASE_URL_TEST", "SHADOW_DATABASE_URL", "CI"],
+  "globalPassThroughEnv": [
+    "APP_ENV",
+    "DATABASE_URL",
+    "DATABASE_URL_TEST",
+    "SHADOW_DATABASE_URL",
+    "CI"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

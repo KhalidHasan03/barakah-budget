@@ -53,11 +53,13 @@
 ### Task 1: Root workspace and shared tooling
 
 **Files:**
+
 - Create: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.editorconfig`, `.gitattributes`, `.gitignore`, `.prettierrc.json`, `.prettierignore`, `lefthook.yml`
 - Create: `packages/tsconfig/{package.json,base.json,node.json,nextjs.json}`
 - Create: `packages/eslint-config/{package.json,base.js,node.js,next.js}`
 
 **Interfaces:**
+
 - Produces: root scripts used by every later task and documented in `docs/workflow.md`:
   `setup` → `node scripts/setup.mjs`; `dev` → `turbo run dev`; `build` → `turbo run build`; `lint` → `turbo run lint`; `typecheck` → `turbo run typecheck`; `test` → `turbo run test`; `test:changed` → `turbo run test:changed --filter=...[origin/develop]`; `test:e2e` → `pnpm --filter @barakah/api test:e2e`; `test:e2e:changed` → `node scripts/test-e2e-changed.mjs`; `db:migrate` / `db:seed` / `db:studio` → filtered to `@barakah/api`; `infra:up` / `infra:down` → `docker compose -p barakah-dev -f deploy/compose.dev.yml up -d --wait` / `down`; `worktree:clean` → `node scripts/worktree-clean.mjs`; `release:tag` → `node scripts/release-tag.mjs`; `format` → `prettier --write .`.
 - Produces: every package exposes `lint`, `typecheck`, `test`, `test:changed` (`vitest run --changed origin/develop --passWithNoTests`) scripts; Turbo tasks of the same names (`dev` persistent/uncached; `build` outputs `dist/**`, `.next/**` excluding `.next/cache/**`).
@@ -73,11 +75,13 @@
 ### Task 2: `@barakah/shared` — env parsing and health contract
 
 **Files:**
+
 - Create: `packages/shared/{package.json,tsconfig.json,vitest.config.ts,eslint.config.js}`
 - Create: `packages/shared/src/{index.ts,env.ts,health.ts}`
 - Test: `packages/shared/src/env.test.ts`, `packages/shared/src/health.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `AppEnvSchema = z.enum(['development','staging','production','test'])`, `type AppEnv`.
   - `class EnvValidationError extends Error { issues: { key: string; message: string }[] }`. Its `message` lists one line per key: `  - DATABASE_URL: Required`.
@@ -86,23 +90,33 @@
 - Built with `tsc` to `dist/` (ESM + `.d.ts`); `exports` points to `dist`. Turbo `build` runs before dependants' `typecheck`/`build`/`dev`.
 
 - [ ] **Step 1: Failing tests**
+
 ```ts
 test('parseEnv returns typed values', () => {
   const s = z.object({ PORT: z.coerce.number(), APP_ENV: AppEnvSchema });
-  expect(parseEnv(s, { PORT: '4000', APP_ENV: 'staging' })).toEqual({ PORT: 4000, APP_ENV: 'staging' });
+  expect(parseEnv(s, { PORT: '4000', APP_ENV: 'staging' })).toEqual({
+    PORT: 4000,
+    APP_ENV: 'staging',
+  });
 });
 test('parseEnv reports every missing key at once', () => {
   const s = z.object({ A: z.string(), B: z.string() });
-  try { parseEnv(s, {}); expect.fail(); } catch (e) {
+  try {
+    parseEnv(s, {});
+    expect.fail();
+  } catch (e) {
     expect(e).toBeInstanceOf(EnvValidationError);
-    expect((e as EnvValidationError).issues.map(i => i.key)).toEqual(['A', 'B']);
+    expect((e as EnvValidationError).issues.map((i) => i.key)).toEqual(['A', 'B']);
     expect((e as Error).message).toContain('A:');
   }
 });
 test('HealthResponseSchema rejects unknown env', () => {
-  expect(HealthResponseSchema.safeParse({ status: 'ok', version: '1', env: 'prod', db: 'up' }).success).toBe(false);
+  expect(
+    HealthResponseSchema.safeParse({ status: 'ok', version: '1', env: 'prod', db: 'up' }).success,
+  ).toBe(false);
 });
 ```
+
 - [ ] **Step 2:** `pnpm --filter @barakah/shared test` → FAIL (modules missing).
 - [ ] **Step 3:** Implement `env.ts`, `health.ts`, re-export from `index.ts`.
 - [ ] **Step 4:** `pnpm --filter @barakah/shared test && pnpm --filter @barakah/shared build` → PASS.
@@ -113,11 +127,13 @@ test('HealthResponseSchema rejects unknown env', () => {
 ### Task 3: `@barakah/api` — NestJS skeleton, config, health
 
 **Files:**
+
 - Create: `apps/api/{package.json,tsconfig.json,tsconfig.build.json,nest-cli.json,vitest.config.ts,vitest.e2e.config.ts,eslint.config.js,.env.example}`
 - Create: `apps/api/src/{main.ts,app.module.ts}`, `apps/api/src/config/{env.schema.ts,config.module.ts}`, `apps/api/src/health/{health.controller.ts,health.module.ts}`, `apps/api/src/prisma/{prisma.service.ts,prisma.module.ts}`
 - Test: `apps/api/src/config/env.schema.test.ts`, `apps/api/test/health.e2e-spec.ts`, `apps/api/test/setup-e2e.ts`
 
 **Interfaces:**
+
 - Consumes: `parseEnv`, `AppEnvSchema`, `HealthResponseSchema` (Task 2).
 - Produces:
   - `ApiEnvSchema`: `APP_ENV`, `APP_VERSION` (default `'dev'`), `PORT` (coerce number, default `4000`), `DATABASE_URL` (url), `DATABASE_URL_TEST` (url, optional), `CORS_ORIGIN` (comma list → `string[]`).
@@ -141,12 +157,14 @@ test('HealthResponseSchema rejects unknown env', () => {
 ### Task 4: Prisma schema, migration, seeds, e2e database lifecycle
 
 **Files:**
+
 - Create: `apps/api/prisma/schema.prisma` (+ `prisma.config.ts` if required by current Prisma), `apps/api/prisma/migrations/<ts>_init/migration.sql`
 - Create: `apps/api/prisma/seed/{base.ts,demo.ts,run.ts,data.ts,guard.ts}`
 - Create: `apps/api/test/global-setup.ts`
 - Test: `apps/api/prisma/seed/guard.test.ts`, `apps/api/test/seed.e2e-spec.ts`
 
 **Interfaces:**
+
 - Produces:
   - Models `Currency { code String @id @db.Char(3); name String; minorUnits Int }` and `DefaultCategory { id String @id @default(uuid()); slug String @unique; name String; kind CategoryKind; sortOrder Int }`, `enum CategoryKind { INCOME EXPENSE }`.
   - `data.ts` exports `BASE_CURRENCIES` (at least `USD`, `EUR`, `GBP`, `SAR`, `AED`, `MYR`, `PKR`, `BDT`) and `BASE_CATEGORIES` (8–12 sensible income/expense entries).
@@ -158,11 +176,18 @@ test('HealthResponseSchema rejects unknown env', () => {
   - `global-setup.ts` (e2e): against `DATABASE_URL_TEST`, runs `prisma migrate reset --force --skip-seed`, then `seedBase`.
 
 - [ ] **Step 1: Failing tests**
+
 ```ts
-test.each(['development', 'staging', 'test'])('allows %s', e => expect(() => assertDemoAllowed(e)).not.toThrow());
-test.each(['production', 'Production', '', undefined, 'prod'])('refuses %s', e => expect(() => assertDemoAllowed(e)).toThrow(/demo seed/i));
+test.each(['development', 'staging', 'test'])('allows %s', (e) =>
+  expect(() => assertDemoAllowed(e)).not.toThrow(),
+);
+test.each(['production', 'Production', '', undefined, 'prod'])('refuses %s', (e) =>
+  expect(() => assertDemoAllowed(e)).toThrow(/demo seed/i),
+);
 ```
-  `seed.e2e-spec.ts`: after `seedBase` runs twice, `currency.count()` equals `BASE_CURRENCIES.length` and `defaultCategory.count()` equals `BASE_CATEGORIES.length`.
+
+`seed.e2e-spec.ts`: after `seedBase` runs twice, `currency.count()` equals `BASE_CURRENCIES.length` and `defaultCategory.count()` equals `BASE_CATEGORIES.length`.
+
 - [ ] **Step 2:** `pnpm --filter @barakah/api test` → FAIL.
 - [ ] **Step 3:** Implement the schema and seeds. **[docker]** Generate the init migration with `pnpm db:migrate --name init` against the local DB. Without Docker, use `prisma migrate diff --from-empty --to-schema-datamodel … --script` into the migration folder.
 - [ ] **Step 4:** Unit tests PASS. **[docker]** `pnpm test:e2e` → `health` and `seed` specs PASS.
@@ -173,11 +198,13 @@ test.each(['production', 'Production', '', undefined, 'prod'])('refuses %s', e =
 ### Task 5: `@barakah/web` — Next.js skeleton with runtime config
 
 **Files:**
+
 - Create: `apps/web/{package.json,tsconfig.json,next.config.ts,vitest.config.ts,eslint.config.js,.env.example}`
 - Create: `apps/web/src/config/{env.ts,public-config.ts,runtime-config-script.tsx,use-public-config.ts}`, `apps/web/src/app/{layout.tsx,page.tsx}`, `apps/web/src/lib/api.ts`
 - Test: `apps/web/src/config/public-config.test.ts`, `apps/web/src/lib/api.test.ts`
 
 **Interfaces:**
+
 - Consumes: `parseEnv`, `AppEnvSchema`, `HealthResponseSchema` (Task 2).
 - Produces:
   - `WebEnvSchema`: `APP_ENV`, `PORT` (default 3000), `API_INTERNAL_URL` (server-to-API, e.g. `http://api:4000` in compose), `API_PUBLIC_URL` (browser-to-API, e.g. `https://example.com/api` or `http://localhost:4000/api`).
@@ -190,15 +217,27 @@ test.each(['production', 'Production', '', undefined, 'prod'])('refuses %s', e =
 - `.env.example`: `APP_ENV=development`, `PORT=3000`, `API_INTERNAL_URL=http://localhost:4000/api`, `API_PUBLIC_URL=http://localhost:4000/api`.
 
 - [ ] **Step 1: Failing tests**
+
 ```ts
 test('serializePublicConfig escapes', () => {
-  const s = serializePublicConfig({ apiUrl: '</script><script>alert(1)</script>\u2028', appEnv: 'staging' });
+  const s = serializePublicConfig({
+    apiUrl: '</script><script>alert(1)</script>\u2028',
+    appEnv: 'staging',
+  });
   expect(s).not.toMatch(/<|>|\u2028/);
-  expect(JSON.parse(s)).toEqual({ apiUrl: '</script><script>alert(1)</script>\u2028', appEnv: 'staging' });
+  expect(JSON.parse(s)).toEqual({
+    apiUrl: '</script><script>alert(1)</script>\u2028',
+    appEnv: 'staging',
+  });
 });
-test('fetchHealth returns null on bad payload', async () => { /* stub fetch → {status:'nope'} */ expect(await fetchHealth('http://x')).toBeNull(); });
-test('fetchHealth returns null on network error', async () => { /* stub fetch reject */ });
+test('fetchHealth returns null on bad payload', async () => {
+  /* stub fetch → {status:'nope'} */ expect(await fetchHealth('http://x')).toBeNull();
+});
+test('fetchHealth returns null on network error', async () => {
+  /* stub fetch reject */
+});
 ```
+
 - [ ] **Step 2:** `pnpm --filter @barakah/web test` → FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** `pnpm --filter @barakah/web test && pnpm --filter @barakah/web build` → PASS, and `.next/standalone` exists.
@@ -209,12 +248,14 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
 ### Task 6: `pnpm setup` — preflight, env files, worktree isolation, database bootstrap
 
 **Files:**
+
 - Create: `scripts/package.json` (`@barakah/scripts`; deps `pg`, `picocolors`; devDeps `vitest`), `scripts/vitest.config.ts`
 - Create: `scripts/setup.mjs`, `scripts/lib/{preflight.mjs,env-files.mjs,worktree.mjs,ports.mjs,db.mjs,docker.mjs,log.mjs,exec.mjs}`
 - Create: `deploy/compose.dev.yml` (Postgres 17 user/pass `barakah`, healthcheck, named volume `barakah-dev-pg`; Mailpit)
 - Test: `scripts/lib/{preflight,env-files,worktree,ports}.test.mjs`
 
 **Interfaces:**
+
 - Produces (pure, tested):
   - `parseNvmrc(text: string): number` (major); `checkNode(actualVersion: string, requiredMajor: number): { ok: boolean; message?: string }`, where the message includes an OS-appropriate install hint (nvm-windows / fnm / nvm).
   - `checkPnpm(actual: string, packageManagerField: string)`, same shape.
@@ -242,10 +283,12 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
 ### Task 7: Targeted checks, worktree cleanup, release tag helper
 
 **Files:**
+
 - Create: `scripts/test-e2e-changed.mjs`, `scripts/worktree-clean.mjs`, `scripts/release-tag.mjs`, `scripts/lib/{git.mjs,changed-specs.mjs,semver.mjs}`
 - Test: `scripts/lib/{changed-specs,semver}.test.mjs`, `scripts/lib/worktree.test.mjs` (extend)
 
 **Interfaces:**
+
 - Produces:
   - `selectChangedE2eSpecs(changedPaths: string[], exists: (p: string) => boolean): string[]`. It normalises `\` to `/`, keeps `apps/api/test/**/*.e2e-spec.ts`, drops non-existent files (deleted or renamed-away), de-duplicates and sorts.
   - `gatherChangedPaths(base = 'origin/develop'): string[]` is the union of `git diff --name-only --diff-filter=ACMR $(git merge-base base HEAD)`, `git diff --name-only` and `git diff --name-only --cached`. If `origin/develop` is missing it falls back to `develop` and warns.
@@ -265,11 +308,13 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
 ### Task 8: Docker images and compose stacks
 
 **Files:**
+
 - Create: `apps/api/Dockerfile`, `apps/web/Dockerfile`, `.dockerignore`
 - Create: `deploy/compose.selfhost.yml`, `deploy/compose.server.yml`, `deploy/Caddyfile`, `deploy/.env.example`
 - Create: `scripts/lib/compose.test.mjs` (static checks)
 
 **Interfaces:**
+
 - Consumes: api `start`, `dist/prisma/seed/run.js` (Task 4); web standalone output (Task 5).
 - Produces:
   - Both Dockerfiles: multi-stage (`pnpm fetch` → `pnpm install --offline --frozen-lockfile` → `turbo build --filter=<app>...` → `pnpm deploy --prod` for api / standalone copy for web). They run as non-root `node`, take build args `APP_VERSION`, `GIT_SHA`, set OCI labels (`org.opencontainers.image.version|revision|source`), and include a `HEALTHCHECK`.
@@ -289,12 +334,14 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
 ### Task 9: GitHub Actions and repo governance
 
 **Files:**
+
 - Create: `.github/workflows/{ci.yml,deploy-staging.yml,release.yml}`, `.github/actions/setup/action.yml` (pnpm + node from `.nvmrc` + cache)
 - Create: `deploy/server/remote-deploy.sh` (runs on the VPS), `.github/pull_request_template.md`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/{bug.yml,feature.yml,config.yml}`, `.github/dependabot.yml`
 - Create: `scripts/lib/release-images.mjs`, `scripts/find-release-images.mjs`
 - Test: `scripts/lib/release-images.test.mjs`
 
 **Interfaces:**
+
 - `ci.yml`: `on: pull_request` (to develop, main), `push` (develop), `workflow_call`; `permissions: contents: read`. Jobs:
   - `checks`: lint, typecheck, unit tests, build.
   - `e2e`: Postgres 17 service, `db:deploy`, `test:e2e`.
@@ -320,9 +367,11 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
 ### Task 10: Server bootstrap
 
 **Files:**
+
 - Create: `deploy/server/bootstrap.sh`, `deploy/server/backup-cron.sh`
 
 **Interfaces:**
+
 - `bootstrap.sh` (as root, Ubuntu 24.04, idempotent, `set -euo pipefail`):
   - Installs Docker Engine + the compose plugin from Docker's apt repo.
   - Creates user `deploy` (in the docker group), installs the public key from `$1` or `DEPLOY_PUBKEY`.
@@ -338,12 +387,14 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
 ### Task 11: Documentation set
 
 **Files:**
+
 - Create: `README.md`, `CONTRIBUTING.md`, `LICENSE` (MIT, holder "Barakah Budget contributors", 2026; README states the license is pending owner confirmation), `SECURITY.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1, by link + short summary)
 - Create: `docs/{architecture.md,getting-started.md,environments.md,workflow.md,database.md,self-hosting.md}`
 - Create: `docs/runbooks/{provision-server.md,deploy.md,rollback.md,restore.md,rotate-secrets.md,github-settings.md}`
 - Create: `docs/adr/{0001-monorepo-pnpm-turbo.md,0002-nestjs-api.md,0003-postgres-prisma.md,0004-nextjs-web-runtime-config.md,0005-vitest.md,0006-vps-compose-caddy.md,0007-branching-and-merge-strategy.md,0008-build-once-promote.md,0009-worktree-isolation.md}`
 
 **Content requirements:**
+
 - `workflow.md` reproduces spec §9 exactly (the team's 6-step workflow, merge rules, hotfix flow, branch naming) and §10 (worktree layout, `git worktree add` examples, `pnpm setup` per worktree, ports/DB naming table, `pnpm worktree:clean`, `git worktree prune`, Windows notes: `core.longpaths`, short paths, Defender exclusion).
 - `github-settings.md` lists the manual repo settings the pipelines assume:
   - Rulesets for `develop` (squash only, required checks) and `main` (merge commit only, required checks).
