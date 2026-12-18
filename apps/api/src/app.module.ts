@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { AuthModule } from './auth/auth.module.js';
 import { ConfigModule } from './config/config.module.js';
 import type { ApiEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
@@ -9,7 +10,7 @@ export class AppModule {
   static register(env: ApiEnv): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(env), PrismaModule, HealthModule],
+      imports: [ConfigModule.forRoot(env), PrismaModule, AuthModule, HealthModule],
     };
   }
 }

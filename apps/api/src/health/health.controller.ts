@@ -2,6 +2,7 @@ import type { HealthResponse } from '@barakah/shared';
 import { Controller, Get, Inject, Res } from '@nestjs/common';
 import { API_ENV } from '../config/config.module.js';
 import type { ApiEnv } from '../config/env.schema.js';
+import { Public } from '../auth/public.decorator.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** The slice of the HTTP response the controller needs. */
@@ -9,6 +10,7 @@ interface StatusSettable {
   status(code: number): unknown;
 }
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(
