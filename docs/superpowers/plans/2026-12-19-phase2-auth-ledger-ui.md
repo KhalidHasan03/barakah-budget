@@ -24,7 +24,7 @@
 
 ## Step 2: Ledger domain
 
-- Prisma: `Ledger`, `LedgerMember`, `Account` (name, type `CASH | BANK | MOBILE_WALLET | CARD`, currency, opening balance), `Category` (per ledger, copied from `DefaultCategory` when the ledger is created, archivable), and `Transaction` (account, category, `INCOME | EXPENSE`, positive amount, date, note). Account-to-account transfers wait for a later slice.
+- Prisma: `Ledger`, `LedgerMember`, `Account` (name, type `CASH | BANK | MOBILE_WALLET | CARD`, opening balance; the currency is set per ledger, BDT for personal ledgers, so balances can be added up; currency per account comes later), `Category` (per ledger, copied from `DefaultCategory` when the ledger is created, archivable), and `Transaction` (account, category, `INCOME | EXPENSE`, positive amount, date, note). Account-to-account transfers wait for a later slice.
 - API: `GET /api/ledgers` plus CRUD under `/api/ledgers/:ledgerId/{accounts,categories,transactions}`; a membership guard; list endpoints with a date range and cursor pagination; account balances computed in SQL.
 - Tests: e2e for CRUD, cross-ledger access (404), validation, and balance arithmetic.
 

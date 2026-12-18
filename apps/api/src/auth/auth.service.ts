@@ -2,6 +2,7 @@ import type { AuthUser, LoginRequest, RegisterRequest } from '@barakah/shared';
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { API_ENV } from '../config/config.module.js';
 import type { ApiEnv } from '../config/env.schema.js';
+import { createPersonalLedger } from '../ledgers/personal-ledger.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { hashSessionToken, newSessionToken } from './session-token.js';
@@ -29,9 +30,14 @@ export class AuthService {
     const passwordHash = await hashPassword(input.password);
     let user: AuthUser;
     try {
-      user = await this.prisma.user.create({
-        data: { email: input.email, name: input.name, passwordHash },
-        select: USER_FIELDS,
+      // User and their personal ledger are created together or not at all.
+      user = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: { email: input.email, name: input.name, passwordHash },
+          select: USER_FIELDS,
+        });
+        await createPersonalLedger(tx, created.id);
+        return created;
       });
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') {
