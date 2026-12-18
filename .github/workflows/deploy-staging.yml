@@ -57,7 +57,7 @@ jobs:
             {
               echo "### Staging deploy skipped"
               echo "Add these secrets to the \`staging\` environment, then re-run this workflow:"
-              printf -- '- `%s`\n' "${missing[@]}"
+              for m in "${missing[@]}"; do echo "- \`$m\`"; done
             } >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: steps.secrets.outputs.ready == 'true'
