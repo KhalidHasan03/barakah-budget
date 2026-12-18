@@ -7,3 +7,28 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+/// ISO 4217 currencies the app supports (reference data, filled by the base seed).
+model Currency {
+  code       String @id @db.Char(3)
+  name       String
+  minorUnits Int
+
+  @@map("currency")
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+/// Starter categories offered to new budgets (reference data, filled by the base seed).
+model DefaultCategory {
+  id        String       @id @default(uuid())
+  slug      String       @unique
+  name      String
+  kind      CategoryKind
+  sortOrder Int
+
+  @@map("default_category")
+}

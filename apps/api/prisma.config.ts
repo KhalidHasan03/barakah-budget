@@ -9,5 +9,7 @@ export default defineConfig({
   datasource: {
     // Placeholder lets `prisma generate` run without a database configured.
     url: process.env.DATABASE_URL ?? 'postgresql://placeholder@localhost:5432/placeholder',
+    // Used by the CI drift check (`db:check-drift`).
+    shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
   },
 });
