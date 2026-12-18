@@ -62,3 +62,7 @@ describe('compose.selfhost.yml', () => {
 test('compose.server.yml backup service only runs on demand', () => {
   expect(server.services.backup.profiles).toEqual(['backup']);
 });
+
+test('backup fails when pg_dump fails (pipefail)', () => {
+  expect(server.services.backup.command.join(' ')).toMatch(/-o pipefail/);
+});

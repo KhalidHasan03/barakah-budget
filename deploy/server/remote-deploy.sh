@@ -42,7 +42,8 @@ compose up -d --remove-orphans
 
 echo "==> Waiting for https://${BARAKAH_DOMAIN}/api/health to report ${TAG}"
 for _ in $(seq 1 24); do
-  if curl -fsS "https://${BARAKAH_DOMAIN}/api/health" 2>/dev/null | grep -q "\"version\":\"${TAG}\""; then
+  if curl -fsS "https://${BARAKAH_DOMAIN}/api/health" 2>/dev/null | grep -q "\"version\":\"${TAG}\"" \
+    && curl -fsS -o /dev/null "https://${BARAKAH_DOMAIN}/"; then
     echo "==> Healthy on ${TAG}"
     docker image prune -f > /dev/null
     exit 0

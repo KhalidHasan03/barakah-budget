@@ -102,13 +102,13 @@ pnpm worktree:clean      # lists databases of removed worktrees and asks before 
 
 ### How worktrees stay isolated
 
-|                    | Main checkout                                   | Worktree `feat-budgets` (example)                                                       |
-| ------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Slug               | `main`                                          | `feat_budgets` (folder name, lowercased, `[a-z0-9_]`, long names shortened with a hash) |
-| Dev database       | `barakah_dev_main`                              | `barakah_dev_feat_budgets`                                                              |
-| Test database      | `barakah_test_main`                             | `barakah_test_feat_budgets`                                                             |
-| Web / API ports    | 3000 / 4000                                     | 3010 / 4010 (next free pair: +10 each)                                                  |
-| Postgres / Mailpit | shared container (`barakah-dev`) on 5432 / 8025 | same                                                                                    |
+|                    | Main checkout                                   | Worktree `feat-budgets` (example)                                                                                                |
+| ------------------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Slug               | `main`                                          | `feat_budgets_1a2b3c` (folder name lowercased to `[a-z0-9_]`, plus a short hash of the full path so similar names never collide) |
+| Dev database       | `barakah_dev_main`                              | `barakah_dev_feat_budgets_1a2b3c`                                                                                                |
+| Test database      | `barakah_test_main`                             | `barakah_test_feat_budgets_1a2b3c`                                                                                               |
+| Web / API ports    | 3000 / 4000                                     | 3010 / 4010 (next free pair: +10 each)                                                                                           |
+| Postgres / Mailpit | shared container (`barakah-dev`) on 5432 / 8025 | same                                                                                                                             |
 
 - `pnpm setup` derives all of this and writes it into that worktree's `apps/api/.env` and `apps/web/.env.local`. Rerunning keeps the same ports.
 - pnpm's store is shared machine-wide, so installing in a new worktree is fast and light on disk.

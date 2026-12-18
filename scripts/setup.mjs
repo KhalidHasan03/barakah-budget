@@ -10,7 +10,7 @@ import { isPortFree, pickPortOffset, portsFor, readClaimedOffsets } from './lib/
 import { resolvePnpm, runPnpm as pnpmRun } from './lib/pnpm.mjs';
 import { checkNode, checkPnpm, parseNvmrc } from './lib/preflight.mjs';
 import { repoContext } from './lib/repo.mjs';
-import { dbNames, worktreeSlug } from './lib/worktree.mjs';
+import { dbNames, otherWorktrees, worktreeSlug } from './lib/worktree.mjs';
 
 const args = new Set(process.argv.slice(2));
 const RESET_DB = args.has('--reset-db');
@@ -69,7 +69,7 @@ async function main() {
   if (!isMain) {
     if (Number.isInteger(ownPort) && ownPort > 4000) offset = (ownPort - 4000) / 10;
     else {
-      const others = ctx.worktrees.filter((w) => worktreeSlug(w, ctx.mainRoot) !== slug);
+      const others = otherWorktrees(ctx.worktrees, ctx.root);
       offset = await pickPortOffset(readClaimedOffsets(others), isPortFree);
     }
   }

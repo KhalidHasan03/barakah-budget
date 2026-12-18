@@ -30,7 +30,8 @@ services:
       - ${BACKUP_DIR:-/opt/barakah/backups}:/backups
     entrypoint: ['sh', '-c']
     command:
-      - 'pg_dump -h db -U barakah barakah | gzip > "/backups/$${BACKUP_LABEL}-$$(date +%Y%m%d-%H%M%S).sql.gz"'
+      # pipefail: a failed pg_dump fails the job; the file only gets its final name when complete.
+      - 'set -eu -o pipefail; f="/backups/$${BACKUP_LABEL}-$$(date +%Y%m%d-%H%M%S).sql.gz"; pg_dump -h db -U barakah barakah | gzip > "$$f.partial"; mv "$$f.partial" "$$f"'
     depends_on:
       db:
         condition: service_healthy

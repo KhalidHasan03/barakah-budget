@@ -7,7 +7,7 @@
     "node": ">=22.14 <23"
   },
   "scripts": {
-    "prepare": "lefthook install",
+    "prepare": "lefthook install || exit 0",
     "setup": "node scripts/setup.mjs",
     "dev": "turbo run dev",
     "build": "turbo run build",

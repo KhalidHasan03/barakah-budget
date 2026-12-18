@@ -68,15 +68,17 @@ jobs:
             echo
             echo "## Self-hosting"
             echo
-            echo "Download \`compose.selfhost.yml\`, \`Caddyfile\` and \`.env.example\`, set \`BARAKAH_VERSION=${VERSION}\`, then \`docker compose -f compose.selfhost.yml up -d\`."
+            echo "Download \`compose.selfhost.yml\`, \`Caddyfile\` and \`env.example\` (save it as \`.env\`), set \`BARAKAH_VERSION=${VERSION}\`, then \`docker compose -f compose.selfhost.yml up -d\`."
           } > RELEASE_NOTES.md
+      - name: Release assets
+        run: cp deploy/.env.example env.example # GitHub renames dot-files on upload
       - uses: softprops/action-gh-release@v3
         with:
           body_path: RELEASE_NOTES.md
           files: |
             deploy/compose.selfhost.yml
             deploy/Caddyfile
-            deploy/.env.example
+            env.example
 
   deploy-production:
     name: Deploy to production

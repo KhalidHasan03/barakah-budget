@@ -48,3 +48,16 @@ describe('GitHub workflows', () => {
     expect(steps).not.toContain('build-push-action');
   });
 });
+
+test('PR image builds use the PR head commit, the one release looks for', () => {
+  const ci = load('workflows/ci.yml');
+  const checkout = ci.jobs.docker.steps.find((s) => String(s.uses).startsWith('actions/checkout'));
+  expect(checkout.with.ref).toContain('github.event.pull_request.head.sha');
+});
+
+test('release uploads the env example under a name GitHub keeps', () => {
+  const r = load('workflows/release.yml');
+  const rel = r.jobs.promote.steps.find((s) => String(s.uses).startsWith('softprops/'));
+  expect(rel.with.files).toContain('env.example');
+  expect(rel.with.files).not.toContain('.env.example');
+});

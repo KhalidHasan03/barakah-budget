@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { adminUrlFrom, dropDatabases, listDatabases } from './lib/db.mjs';
+import { existsSync } from 'node:fs';
+import { adminUrlFrom, databaseNameFrom, dropDatabases, listDatabases } from './lib/db.mjs';
 import { parseEnvFile } from './lib/env-files.mjs';
 import { repoContext } from './lib/repo.mjs';
 import { staleDatabases, worktreeSlug } from './lib/worktree.mjs';
@@ -17,7 +18,17 @@ if (!devUrl) {
 }
 const admin = adminUrlFrom(devUrl);
 const live = ctx.worktrees.map((w) => worktreeSlug(w, ctx.mainRoot));
-const stale = staleDatabases(await listDatabases(admin, 'barakah_'), live);
+// Databases a live worktree's env file points at stay, even if the folder was renamed or moved.
+const referenced = ctx.worktrees.flatMap((w) => {
+  const file = path.join(w, 'apps/api/.env');
+  if (!existsSync(file)) return [];
+  const e = parseEnvFile(readFileSync(file, 'utf8'));
+  return ['DATABASE_URL', 'DATABASE_URL_TEST']
+    .map((k) => e.get(k))
+    .filter(Boolean)
+    .map((u) => databaseNameFrom(u));
+});
+const stale = staleDatabases(await listDatabases(admin, 'barakah_'), live, referenced);
 
 if (stale.length === 0) {
   console.log('No stale worktree databases.');

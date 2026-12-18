@@ -10,9 +10,9 @@ describe('worktreeSlug', () => {
   });
 
   test('worktreeSlug sanitises names', () => {
-    expect(worktreeSlug(wt('Feat Budgets.v2'), main)).toBe('feat_budgets_v2');
-    expect(worktreeSlug(wt('123-fix'), main)).toBe('w_123_fix');
-    expect(worktreeSlug(wt('Café-Ünïcode'), main)).toBe('cafe_unicode');
+    expect(worktreeSlug(wt('Feat Budgets.v2'), main)).toMatch(/^feat_budgets_v2_[0-9a-f]{6}$/);
+    expect(worktreeSlug(wt('123-fix'), main)).toMatch(/^w_123_fix_[0-9a-f]{6}$/);
+    expect(worktreeSlug(wt('Café-Ünïcode'), main)).toMatch(/^cafe_unicode_[0-9a-f]{6}$/);
   });
 
   test('worktreeSlug never collides with the main checkout', () => {

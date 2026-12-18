@@ -136,7 +136,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || '' }}
+          # PR head commit, not the temporary merge commit: release promotes sha-<branch head>.
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || '' }}
       - id: meta
         env:
           OWNER: ${{ github.repository_owner }}

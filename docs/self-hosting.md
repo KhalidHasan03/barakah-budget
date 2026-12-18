@@ -10,12 +10,12 @@ Run a released version of Barakah Budget on your own server with Docker. No sour
 
 ## Install
 
-1. From the [latest release](https://github.com/OWNER/barakah-budget/releases/latest), download `compose.selfhost.yml`, `Caddyfile` and `.env.example` into one folder, e.g. `/opt/barakah`.
+1. From the [latest release](https://github.com/OWNER/barakah-budget/releases/latest), download `compose.selfhost.yml`, `Caddyfile` and `env.example` into one folder, e.g. `/opt/barakah`.
 2. Create your settings:
 
    ```bash
    cd /opt/barakah
-   cp .env.example .env
+   cp env.example .env
    ```
 
    Edit `.env`: set `BARAKAH_OWNER`, `BARAKAH_VERSION` (the release, e.g. `v1.4.0`), `BARAKAH_DOMAIN`, and a long random `POSTGRES_PASSWORD` (`openssl rand -hex 32`).
