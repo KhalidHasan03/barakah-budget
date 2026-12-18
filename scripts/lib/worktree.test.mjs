@@ -40,3 +40,13 @@ test('parseWorktreeList returns paths in order', () => {
     'worktree E:/x/a\nHEAD abc\nbranch refs/heads/develop\n\nworktree E:/x/b\nHEAD def\ndetached\n';
   expect(parseWorktreeList(text)).toEqual(['E:/x/a', 'E:/x/b']);
 });
+
+test('staleDatabases lists databases of removed worktrees only', async () => {
+  const { staleDatabases } = await import('./worktree.mjs');
+  expect(
+    staleDatabases(
+      ['barakah_dev_main', 'barakah_dev_old', 'barakah_test_old', 'barakah_dev_live', 'postgres'],
+      ['live'],
+    ),
+  ).toEqual(['barakah_dev_old', 'barakah_test_old']);
+});

@@ -5,9 +5,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { mergeEnv, parseEnvFile } from './lib/env-files.mjs';
-import { capture, run } from './lib/exec.mjs';
 import { log } from './lib/log.mjs';
 import { isPortFree, pickPortOffset, portsFor, readClaimedOffsets } from './lib/ports.mjs';
+import { resolvePnpm, runPnpm as pnpmRun } from './lib/pnpm.mjs';
 import { checkNode, checkPnpm, parseNvmrc } from './lib/preflight.mjs';
 import { repoContext } from './lib/repo.mjs';
 import { dbNames, worktreeSlug } from './lib/worktree.mjs';
@@ -19,17 +19,6 @@ const SKIP_DOCKER = args.has('--skip-docker');
 function fail(msg) {
   log.fail(msg);
   process.exit(1);
-}
-
-/** pnpm on PATH if available, else through Corepack. */
-function resolvePnpm() {
-  const direct = capture('pnpm', ['--version']);
-  if (direct) return { cmd: 'pnpm', pre: [], version: direct, onPath: true };
-  const viaCorepack = capture('corepack', ['pnpm', '--version'], {
-    env: { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: '0' },
-  });
-  if (viaCorepack) return { cmd: 'corepack', pre: ['pnpm'], version: viaCorepack, onPath: false };
-  return null;
 }
 
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
@@ -56,12 +45,7 @@ async function main() {
       '`pnpm` is not on PATH, so `pnpm dev` will not work yet. Run `corepack enable` as administrator.',
     );
   }
-  const runPnpm = (pnpmArgs, opts = {}) =>
-    run(pnpm.cmd, [...pnpm.pre, ...pnpmArgs], {
-      cwd: ctx.root,
-      ...opts,
-      env: { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: '0', ...opts.env },
-    });
+  const runPnpm = (pnpmArgs, opts = {}) => pnpmRun(pnpm, pnpmArgs, { cwd: ctx.root, ...opts });
 
   if (!SKIP_DOCKER) {
     const { dockerProblem } = await import('./lib/docker.mjs');

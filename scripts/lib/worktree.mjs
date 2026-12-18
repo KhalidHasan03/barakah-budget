@@ -46,3 +46,18 @@ export function parseWorktreeList(porcelain) {
     .filter((l) => l.startsWith('worktree '))
     .map((l) => l.slice('worktree '.length).trim());
 }
+
+const DB_PATTERN = /^barakah_(dev|test)_([a-z0-9_]+)$/;
+
+/**
+ * Databases belonging to worktrees that no longer exist (never the main checkout's).
+ * @param {string[]} existing database names on the server
+ * @param {string[]} liveSlugs slugs of current worktrees
+ */
+export function staleDatabases(existing, liveSlugs) {
+  const live = new Set(['main', ...liveSlugs]);
+  return existing.filter((name) => {
+    const m = DB_PATTERN.exec(name);
+    return m !== null && !live.has(m[2]);
+  });
+}
