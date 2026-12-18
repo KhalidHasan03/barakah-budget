@@ -53,3 +53,16 @@ test('AuthUserSchema strips unknown fields such as passwordHash', () => {
   });
   expect(user).not.toHaveProperty('passwordHash');
 });
+
+test('validation messages are written for people', () => {
+  const r = RegisterRequestSchema.safeParse({ email: 'x', name: '', password: 'short' });
+  expect(r.success).toBe(false);
+  const fields = r.error?.flatten().fieldErrors;
+  expect(fields).toEqual({
+    email: ['Enter a valid email address'],
+    name: ['Enter your name'],
+    password: ['Use at least 8 characters'],
+  });
+  const login = LoginRequestSchema.safeParse({ email: 'a@b.co', password: '' });
+  expect(login.error?.flatten().fieldErrors.password).toEqual(['Enter your password']);
+});

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { connection } from 'next/server';
 import { loadWebEnv } from '../config/env';
 import { fetchHealth } from '../lib/api';
@@ -8,11 +9,16 @@ export default async function HomePage() {
   const health = await fetchHealth(env.API_INTERNAL_URL);
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '3rem', maxWidth: 640 }}>
+    <main className="stack">
       <h1>Barakah Budget</h1>
-      <p>Environment: {env.APP_ENV}</p>
+      <p>Mindful budgeting guided by Islamic values.</p>
+      <p>
+        <Link href="/register">Create an account</Link> · <Link href="/login">Sign in</Link> ·{' '}
+        <Link href="/dashboard">Dashboard</Link>
+      </p>
+      <p className="muted">Environment: {env.APP_ENV}</p>
       {health ? (
-        <p>
+        <p className="muted">
           API: {health.db === 'up' ? 'up' : 'up (database down)'} · version {health.version}
         </p>
       ) : (

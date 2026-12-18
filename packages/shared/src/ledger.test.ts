@@ -97,3 +97,17 @@ test('names are trimmed and must not be blank', () => {
   expect(UpdateAccountRequestSchema.safeParse({}).success).toBe(false);
   expect(UpdateAccountRequestSchema.parse({ archived: true })).toEqual({ archived: true });
 });
+
+test('ledger validation messages are written for people', () => {
+  const r = CreateTransactionRequestSchema.safeParse({
+    accountId: uuid,
+    kind: 'EXPENSE',
+    amountMinor: 0,
+    occurredOn: '2026-13-01',
+  });
+  const fields = r.error?.flatten().fieldErrors;
+  expect(fields?.amountMinor).toEqual(['Enter an amount greater than 0']);
+  expect(fields?.occurredOn).toEqual(['Enter a valid date']);
+  const name = CreateAccountRequestSchema.safeParse({ name: ' ', type: 'CASH' });
+  expect(name.error?.flatten().fieldErrors.name).toEqual(['Enter a name']);
+});

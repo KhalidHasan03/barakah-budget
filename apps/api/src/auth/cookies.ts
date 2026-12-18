@@ -1,6 +1,6 @@
-import type { AppEnv } from '@barakah/shared';
+import { type AppEnv, SESSION_COOKIE_NAME } from '@barakah/shared';
 
-export const SESSION_COOKIE = 'barakah_session';
+export const SESSION_COOKIE = SESSION_COOKIE_NAME;
 
 export interface SessionCookieOptions {
   httpOnly: true;

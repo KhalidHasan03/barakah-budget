@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { RuntimeConfigScript } from '../config/runtime-config-script';
+import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Barakah Budget',

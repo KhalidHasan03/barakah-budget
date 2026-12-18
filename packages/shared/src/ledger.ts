@@ -3,9 +3,11 @@ import { z } from 'zod';
 // ---- Building blocks -------------------------------------------------------
 
 /** Money in integer minor units (e.g. paisa). z.int() only accepts safe integers: no floats, no overflow. */
-export const MinorAmountSchema = z.int();
+export const MinorAmountSchema = z.int({ error: 'Enter a whole number of minor units' });
 /** Transaction amounts are positive; the kind says which way the money moved. */
-export const PositiveMinorAmountSchema = z.int().positive();
+export const PositiveMinorAmountSchema = z
+  .int({ error: 'Enter a whole number of minor units' })
+  .positive({ error: 'Enter an amount greater than 0' });
 
 export const LedgerRoleSchema = z.enum(['OWNER', 'MEMBER']);
 export const AccountTypeSchema = z.enum(['CASH', 'BANK', 'MOBILE_WALLET', 'CARD']);
@@ -14,12 +16,16 @@ export type AccountType = z.infer<typeof AccountTypeSchema>;
 export type CategoryKind = z.infer<typeof CategoryKindSchema>;
 
 /** Calendar date, YYYY-MM-DD (no time zone). */
-export const DateOnlySchema = z.iso.date();
-const NameSchema = z.string().trim().min(1).max(60);
+export const DateOnlySchema = z.iso.date({ error: 'Enter a valid date' });
+const NameSchema = z
+  .string()
+  .trim()
+  .min(1, { error: 'Enter a name' })
+  .max(60, { error: 'Use at most 60 characters' });
 const NoteSchema = z
   .string()
   .trim()
-  .max(500)
+  .max(500, { error: 'Use at most 500 characters' })
   .transform((s) => (s === '' ? null : s));
 
 function atLeastOneField<T extends z.ZodObject>(schema: T) {
