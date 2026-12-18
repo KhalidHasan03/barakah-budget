@@ -1,7 +1,9 @@
 # Barakah Budget — Project Foundation Design
 
 Date: 2026-12-18
-Status: Draft, awaiting approval
+Status: Approved — Foundation Phase 1 only
+
+> **Phase 2 (out of scope here):** authentication, multi-tenant family/personal ledgers, integer minor-unit financial modeling, audit trails, Necessity/Need/Want tagging, and the manual bKash/Nagad order flow. Product content follows [Islamic Principles & Content Policy](../../islamic-principles.md).
 
 ## 1. Intent and why
 
@@ -118,7 +120,7 @@ barakah-budget/
 └─ README.md  CONTRIBUTING.md  LICENSE  SECURITY.md  CODE_OF_CONDUCT.md
 ```
 
-Public-repo files (my calls): **LICENSE is MIT as a placeholder**, to be confirmed by the team before the first release. `SECURITY.md` explains how to report vulnerabilities privately (GitHub private vulnerability reporting). Issue templates go in `.github/ISSUE_TEMPLATE/`. CI on PRs from forks runs without secrets; deploy workflows only run on `develop`, `workflow_dispatch` by maintainers, and tags.
+Public-repo files (my calls): **LICENSE is MIT, pending owner confirmation** (must be confirmed before the first release). `SECURITY.md` explains how to report vulnerabilities privately (GitHub private vulnerability reporting). Issue templates go in `.github/ISSUE_TEMPLATE/`. CI on PRs from forks runs without secrets; deploy workflows only run on `develop`, `workflow_dispatch` by maintainers, and tags.
 
 **Rule: only the API touches the database.** Next.js calls the API and never reads Postgres directly. That keeps data access rules, migrations and e2e tests in one app. Prisma therefore lives in `apps/api`, not in a shared package.
 
@@ -204,7 +206,7 @@ Pre-commit hook (lefthook or husky + lint-staged): Prettier and ESLint `--fix` o
 7. Open a PR `develop` → `main` and **merge with a merge commit**. Then tag `main` with `vX.Y.Z` (semver; `pnpm release:tag` helper suggests the next version from conventional commits since the last tag). Pushing the tag starts the release pipeline.
 
 ### 9.3 Hotfixes (my call; not in the original workflow)
-Branch `hotfix/<name>` from `main` and open a PR to `main` (CI required). CI builds and pushes `sha-<commit>` images for the hotfix branch. A manual **"Deploy to staging"** workflow run (`workflow_dispatch`, any ref) puts the hotfix on staging for checking. Merge (regular merge), tag `vX.Y.Z+1`, and the release promotes the already-tested images exactly like a normal release. Afterwards, merge `main` back into `develop` through a PR so the fix isn't lost, and staging returns to `develop` on the next merge.
+Branch `hotfix/<name>` from `main` and open a PR to `main` (CI required). CI builds and pushes `sha-<commit>` images for the hotfix branch. A manual **"Deploy to staging"** workflow run (`workflow_dispatch`, any ref) puts the hotfix on staging for checking. Merge (regular merge), tag the next SemVer patch version (e.g. `v1.4.0` → `v1.4.1`), and the release promotes the already-tested images exactly like a normal release. Afterwards, merge `main` back into `develop` through a PR so the fix isn't lost, and staging returns to `develop` on the next merge.
 
 ### 9.4 Branch protection
 - `develop`: PR required, CI required, squash merge only, no force-push.
@@ -261,9 +263,9 @@ Generated as part of the foundation: `README.md` (what it is, quickstart in 3 co
 
 ## 13. Left to the builder
 
-- Exact versions: latest stable Next.js, NestJS, Prisma, Turborepo, Vitest, pnpm and Postgres at build time, pinned. Node: current Active LTS (24.x) in `.nvmrc`, `engines` and Dockerfiles. Note: this machine has Node 22.14, so `setup` will ask for an upgrade (or the builder pins 22 if the team prefers).
+- Exact versions: latest stable Next.js, NestJS, Prisma, Turborepo, Vitest, pnpm and Postgres at build time, pinned. Node: **22 LTS** (owner decision, matches the team machines' 22.14) in `.nvmrc`, `engines` (`>=22.14 <23`) and Dockerfiles (`node:22-alpine`).
 - Pre-commit tool (lefthook vs husky).
-- Off-site backup target (e.g. S3-compatible bucket); stubbed with a documented TODO if no target is chosen yet.
+- Off-site backup target (e.g. S3-compatible bucket); stubbed with a documented TODO for now. **An off-site backup is required before the real production launch.**
 - Exact port offsets and slug sanitising rules.
 - Minimal app skeletons: api `GET /api/health`, web home page calling it, one example shared Zod schema, one unit test and one e2e spec each, so every pipeline stage has something real to run.
 - Placeholders for org name, domains and VPS hosts, clearly marked in `.env.example` and docs.

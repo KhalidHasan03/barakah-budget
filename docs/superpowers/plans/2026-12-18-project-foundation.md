@@ -6,14 +6,14 @@
 
 **Architecture:** pnpm workspaces + Turborepo. `apps/api` (NestJS) is the only database owner (Prisma). `apps/web` (Next.js standalone) calls the API and gets environment-specific values at runtime, so one image serves staging and production. Cross-platform Node scripts in `scripts/` drive setup and the targeted checks. Images are built once on `develop` and promoted by tag.
 
-**Tech Stack:** Node 24 LTS, pnpm (via Corepack), Turborepo, TypeScript, Next.js (App Router), NestJS, Prisma, PostgreSQL 17, Zod, Vitest (+ unplugin-swc for Nest), Supertest, ESLint flat config, Prettier, lefthook, Docker Compose v2, Caddy, GitHub Actions, GHCR.
+**Tech Stack:** Node 22 LTS, pnpm (via Corepack), Turborepo, TypeScript, Next.js (App Router), NestJS, Prisma, PostgreSQL 17, Zod, Vitest (+ unplugin-swc for Nest), Supertest, ESLint flat config, Prettier, lefthook, Docker Compose v2, Caddy, GitHub Actions, GHCR.
 
 **Spec:** `docs/superpowers/specs/2026-12-18-project-foundation-design.md`
 
 ## Global Constraints
 
 - Use the latest stable version of every dependency at build time, pinned exactly (no `^`); `pnpm-lock.yaml` committed. Follow each tool's current docs (e.g. Prisma 7's `prisma.config.ts` if that is current).
-- Node: `.nvmrc` = `24`; root `engines.node` = `>=24 <25`; Docker base images `node:24-alpine`.
+- Node: `.nvmrc` = `22`; root `engines.node` = `>=22.14 <23`; Docker base images `node:22-alpine`.
 - `packageManager` field pins pnpm; `.npmrc` has `engine-strict=true`.
 - Package names: `@barakah/web`, `@barakah/api`, `@barakah/shared`, `@barakah/eslint-config`, `@barakah/tsconfig`, `@barakah/scripts`.
 - All scripts are Node (`.mjs`/TS), never bash, except the server-side `deploy/server/*.sh` (Ubuntu only).
@@ -25,7 +25,10 @@
 - Database names: `barakah_dev_<slug>` and `barakah_test_<slug>`; the main checkout's slug is `main`.
 - Compose project name for local infra: `barakah-dev`.
 - Image names: `ghcr.io/<OWNER>/barakah-web`, `ghcr.io/<OWNER>/barakah-api`; tags `sha-<fullsha>`, `develop`, `vX.Y.Z`, `latest`. `<OWNER>` comes from `${{ github.repository_owner }}` in workflows and is a placeholder in docs.
-- Every commit message uses conventional commits and ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Every commit message uses conventional commits. No attribution trailer.
+- Hotfix releases use the next SemVer patch version (`v1.4.0` → `v1.4.1`).
+- An off-site backup is required before the real production launch (documented, stubbed in Phase 1).
+- LICENSE: MIT, marked "pending owner confirmation".
 
 ## Review Focus
 
@@ -40,7 +43,7 @@
 
 ## Pre-flight (once, before Task 1)
 
-- [ ] Confirm Node 24 is active (`node -v` → `v24.*`). If not, stop and ask the human to install it; do not lower the pin.
+- [ ] Confirm Node 22 is active (`node -v` → `v22.*`, ≥ 22.14).
 - [ ] `corepack enable` (installs pnpm shims).
 - [ ] Create `develop` from `main` and a feature branch for this work: `git switch -c develop && git switch -c chore/project-foundation`.
 - [ ] Docker may be unavailable on the build machine. Steps marked **[docker]** are then verified in CI instead; note each skip in the final report.
@@ -228,7 +231,7 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
   - `mergeEnv keeps existing values`: existing `A=custom\n`, example `A=1\nB=2\n` → text contains `A=custom` and `B=2`, `addedKeys` is `['B']`. A second identical call → `addedKeys` is `[]`.
   - `worktreeSlug …`: `('E:/x/barakah-budget','E:/x/barakah-budget')` → `'main'`; `'Feat Budgets.v2'` → `'feat_budgets_v2'`; `'123-fix'` → `'w_123_fix'`; a 90-character name gives ≤ 47 characters, and two long names differing only at the end give different slugs; `dbNames(slug).test.length ≤ 63` for all.
   - `pickPortOffset skips claimed and busy`: claimed `[1]`, port 3020 busy → returns `3`.
-  - `checkNode('v22.14.0', 24)` → `ok:false` and the message mentions `24`. `checkNode('v24.1.0', 24)` → `ok:true`.
+  - `checkNode('v20.11.0', 22)` → `ok:false` and the message mentions `22`. `checkNode('v22.14.0', 22)` → `ok:true`.
 - [ ] **Step 2:** `pnpm --filter @barakah/scripts test` → FAIL.
 - [ ] **Step 3:** Implement the libs and `setup.mjs`.
 - [ ] **Step 4:** Tests PASS. **[docker]** Run `pnpm setup` twice in the main checkout: the second run reports nothing created, and `pnpm dev` serves `http://localhost:3000` showing API status "up". Create a worktree (`git worktree add ../barakah-budget.worktrees/feat-x -b feat/x`), run `pnpm setup` there: it gets ports 3010/4010 and DB `barakah_dev_feat_x`.
@@ -335,7 +338,7 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
 ### Task 11: Documentation set
 
 **Files:**
-- Create: `README.md`, `CONTRIBUTING.md`, `LICENSE` (MIT, holder "Barakah Budget contributors", 2026), `SECURITY.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1, by link + short summary)
+- Create: `README.md`, `CONTRIBUTING.md`, `LICENSE` (MIT, holder "Barakah Budget contributors", 2026; README states the license is pending owner confirmation), `SECURITY.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1, by link + short summary)
 - Create: `docs/{architecture.md,getting-started.md,environments.md,workflow.md,database.md,self-hosting.md}`
 - Create: `docs/runbooks/{provision-server.md,deploy.md,rollback.md,restore.md,rotate-secrets.md,github-settings.md}`
 - Create: `docs/adr/{0001-monorepo-pnpm-turbo.md,0002-nestjs-api.md,0003-postgres-prisma.md,0004-nextjs-web-runtime-config.md,0005-vitest.md,0006-vps-compose-caddy.md,0007-branching-and-merge-strategy.md,0008-build-once-promote.md,0009-worktree-isolation.md}`
@@ -348,6 +351,7 @@ test('fetchHealth returns null on network error', async () => { /* stub fetch re
   - Environments `staging` / `production` (required reviewer) with their secrets: `*_SSH_KEY`, `*_HOST`, `*_ENV_FILE`.
   - GHCR package visibility set to public, private vulnerability reporting enabled.
 - `self-hosting.md`: install, upgrade (`BARAKAH_VERSION`), backup and restore, with commands only from Task 8 files.
+- `README.md` and `CONTRIBUTING.md` link `docs/islamic-principles.md` (already written).
 - `rollback.md`: redeploy the previous tag with `remote-deploy.sh vPrev production`, and explain why that's safe (expand/contract).
 - ADRs use the format: Context / Decision / Alternatives / Consequences, drawn from spec §4.
 
