@@ -1,15 +1,16 @@
 'use client';
 
-import { AuthUserSchema } from '@barakah/shared';
+import { AuthUserSchema, PASSWORD_MIN } from '@barakah/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { browserApi } from '../../lib/browser-api';
-import { Field, FormError } from '../field';
+import { FormAlert, TextField } from '../ui/field';
 
-/** Shared register/login form: posts to the API, which sets the session cookie, then opens the dashboard. */
+/** Register/login form: posts to the API (which sets the session cookie), then opens the dashboard. */
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<string>();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
@@ -36,32 +37,68 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     );
   }
 
+  const isRegister = mode === 'register';
   return (
-    <form className="stack" onSubmit={onSubmit} noValidate>
-      {mode === 'register' && (
-        <Field label="Name" name="name" autoComplete="name" required error={errors.name} />
+    <form className="form" onSubmit={onSubmit} noValidate aria-busy={busy}>
+      {isRegister && (
+        <TextField label="Your name" name="name" autoComplete="name" required error={errors.name} />
       )}
-      <Field
+      <TextField
         label="Email"
         name="email"
         type="email"
         autoComplete="email"
+        inputMode="email"
         required
         error={errors.email}
       />
-      <Field
-        label="Password"
-        name="password"
-        type="password"
-        autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-        minLength={mode === 'register' ? 8 : undefined}
-        required
-        error={errors.password}
-      />
-      {mode === 'register' && <p className="muted">At least 8 characters.</p>}
-      <FormError message={message} />
-      <button type="submit" disabled={busy}>
-        {mode === 'register' ? 'Create account' : 'Sign in'}
+      <div className="field">
+        <label className="field-label" htmlFor={`${mode}-password`}>
+          Password
+        </label>
+        <div className="input-group">
+          <input
+            id={`${mode}-password`}
+            className="input"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            required
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={
+              [
+                errors.password ? `${mode}-password-error` : '',
+                isRegister ? `${mode}-password-hint` : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
+          />
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            aria-pressed={showPassword}
+            aria-controls={`${mode}-password`}
+            onClick={() => setShowPassword((v) => !v)}
+          >
+            {showPassword ? 'Hide' : 'Show'}
+          </button>
+        </div>
+        {errors.password && (
+          <span id={`${mode}-password-error`} className="field-error">
+            {errors.password.join(' ')}
+          </span>
+        )}
+        {isRegister && (
+          <span id={`${mode}-password-hint`} className="field-hint">
+            At least {PASSWORD_MIN} characters. A short phrase is easy to remember and hard to
+            guess.
+          </span>
+        )}
+      </div>
+      <FormAlert message={message} />
+      <button type="submit" className="btn btn--block" disabled={busy}>
+        {busy ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
       </button>
     </form>
   );
