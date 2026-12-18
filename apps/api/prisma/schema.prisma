@@ -32,3 +32,30 @@ model DefaultCategory {
 
   @@map("default_category")
 }
+
+/// A person who can sign in. Email is stored lowercased and trimmed.
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+
+  @@map("user")
+}
+
+/// A signed-in browser. `id` is the SHA-256 (hex) of the cookie token; the raw token is never stored.
+model Session {
+  id        String   @id @db.Char(64)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+}
