@@ -5,6 +5,9 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    # Paused: the npm updater fails on this pnpm monorepo (see the job log under
+    # Insights → Dependency graph → Dependabot). Remove this line to resume.
+    open-pull-requests-limit: 0
     groups:
       minor-and-patch:
         update-types: [minor, patch]

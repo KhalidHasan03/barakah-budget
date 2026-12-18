@@ -38,6 +38,21 @@ describe('GitHub workflows', () => {
     expect(s.jobs.deploy.environment.name).toBe('staging');
   });
 
+  test('staging deploy is skipped with a notice when deploy secrets are missing', () => {
+    const steps = load('workflows/deploy-staging.yml').jobs.deploy.steps;
+    const check = steps.find((st) => st.id === 'secrets');
+    expect(Object.keys(check.env).sort()).toEqual([
+      'STAGING_ENV_FILE',
+      'STAGING_HOST',
+      'STAGING_KNOWN_HOSTS',
+      'STAGING_SSH_KEY',
+    ]);
+    expect(check.run).toContain('::notice');
+    for (const st of steps.filter((x) => x !== check)) {
+      expect(st.if).toBe("steps.secrets.outputs.ready == 'true'");
+    }
+  });
+
   test('production deploy is gated on the production environment after promotion', () => {
     const r = load('workflows/release.yml');
     expect(r.on.push.tags).toEqual(['v*.*.*']);
