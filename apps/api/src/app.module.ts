@@ -1,0 +1,15 @@
+import { type DynamicModule, Module } from '@nestjs/common';
+import { ConfigModule } from './config/config.module.js';
+import type { ApiEnv } from './config/env.schema.js';
+import { HealthModule } from './health/health.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+
+@Module({})
+export class AppModule {
+  static register(env: ApiEnv): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [ConfigModule.forRoot(env), PrismaModule, HealthModule],
+    };
+  }
+}
