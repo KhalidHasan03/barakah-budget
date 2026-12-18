@@ -11,6 +11,11 @@ export function useMutation() {
   const [message, setMessage] = useState<string>();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
+  function fail(fieldErrors: Record<string, string[]>) {
+    setErrors(fieldErrors);
+    setMessage('Please fix the highlighted fields.');
+  }
+
   async function run<T>(call: () => Promise<ApiResult<T>>): Promise<boolean> {
     setBusy(true);
     setMessage(undefined);
@@ -30,5 +35,5 @@ export function useMutation() {
     return false;
   }
 
-  return { busy, message, errors, run };
+  return { busy, message, errors, run, fail };
 }
