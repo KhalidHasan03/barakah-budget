@@ -4,6 +4,7 @@ import { AuthUserSchema, PASSWORD_MIN } from '@barakah/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { browserApi } from '../../lib/browser-api';
+import { describeFailure, isOffline } from '../../lib/messages';
 import { FormAlert, TextField } from '../ui/field';
 
 /** Register/login form: posts to the API (which sets the session cookie), then opens the dashboard. */
@@ -28,13 +29,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     }
     setBusy(false);
     setErrors(res.errors ?? {});
-    setMessage(
-      res.status === 429
-        ? 'Too many attempts. Please wait a minute and try again.'
-        : res.errors
-          ? 'Please fix the highlighted fields.'
-          : res.message,
-    );
+    setMessage(describeFailure(res, { offline: isOffline() }));
   }
 
   const isRegister = mode === 'register';

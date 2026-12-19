@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ApiResult } from '../../lib/api-client';
+import { describeFailure, isOffline } from '../../lib/messages';
 
 /** Runs an API mutation, tracks busy/errors, and refreshes the server-rendered page on success. */
 export function useMutation() {
@@ -31,7 +32,7 @@ export function useMutation() {
       return false;
     }
     setErrors(res.errors ?? {});
-    setMessage(res.errors ? 'Please fix the highlighted fields.' : res.message);
+    setMessage(describeFailure(res, { offline: isOffline() }));
     return false;
   }
 
