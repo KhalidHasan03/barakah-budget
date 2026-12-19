@@ -1,8 +1,8 @@
 # Barakah Budget
 
-Mindful budgeting guided by Islamic values. Monorepo with a Next.js web app, a NestJS API, PostgreSQL (Prisma), shared TypeScript packages and documentation.
+Mindful, halal-conscious budgeting in **English and বাংলা**. Monorepo with a Next.js web app, a NestJS API, PostgreSQL (Prisma), shared TypeScript packages and documentation.
 
-> **Status:** Foundation (Phase 1). Product features — auth, family/personal ledgers, Need/Want tagging, bKash/Nagad orders — arrive in Phase 2. Content and features follow the [Islamic Principles & Content Policy](docs/islamic-principles.md).
+> **Status:** Accounts, sign-in, a personal ledger (accounts, categories, transactions) and the savings runway calculator are live. Family ledgers, Need/Want tagging and bKash/Nagad orders come next. Content and features follow the [Islamic Principles & Content Policy](docs/islamic-principles.md).
 
 ## Quick start (contributors)
 
@@ -17,6 +17,51 @@ pnpm dev               # web http://localhost:3000 · api http://localhost:4000/
 No pnpm yet? `node scripts/setup.mjs` does the same and uses pnpm through Corepack.
 
 `pnpm setup` is safe to run again at any time, and works in every [git worktree](docs/workflow.md#git-worktrees) with its own ports and databases.
+
+### Environment files
+
+`pnpm setup` writes these from the `.env.example` files and never overwrites values you've changed. To create them by hand, copy each example and adjust as needed. **Never commit them**: they're git-ignored.
+
+`apps/api/.env`:
+
+```dotenv
+APP_ENV=development
+APP_VERSION=dev
+PORT=4000
+DATABASE_URL=postgresql://barakah:barakah@localhost:5432/barakah_dev_main
+# Wiped on every e2e run: never point this at a database you care about
+DATABASE_URL_TEST=postgresql://barakah:barakah@localhost:5432/barakah_test_main
+# Must match the web app's origin exactly, or sign-in requests are blocked
+CORS_ORIGIN=http://localhost:3000
+SESSION_TTL_DAYS=30
+AUTH_THROTTLE_LIMIT=10
+```
+
+`apps/web/.env.local`:
+
+```dotenv
+APP_ENV=development
+PORT=3000
+# Server-side calls (inside Docker: http://api:4000/api)
+API_INTERNAL_URL=http://localhost:4000/api
+# Browser calls; its origin is also used for canonical/OpenGraph URLs
+API_PUBLIC_URL=http://localhost:4000/api
+```
+
+If the web app says it can't reach the server, check that the API is running on the port in `API_PUBLIC_URL`, and that `CORS_ORIGIN` matches the address in your browser. After pulling API changes, restart `pnpm dev`.
+
+### Building
+
+`pnpm build` needs network access the first time: `next/font` downloads Fraunces, Instrument Sans and Hind Siliguri from Google Fonts at build time and serves them from your own domain.
+
+## Languages
+
+The whole interface is available in English and Bangla (বাংলা).
+
+- On a first visit, a dialog asks which language to use. The choice is saved in the `barakah_lang` cookie (read by the server, so pages render in the right language with no flicker) and in `localStorage`.
+- The **EN | বাংলা** switch in the header changes the language in place, without losing what you've typed.
+- Text lives in typed dictionaries: `apps/web/src/i18n/en.ts` and `bn.ts`. TypeScript and the i18n unit test both fail if a key is missing from `bn.ts`. API validation messages and the seeded category names are translated through the `api` and `data` maps.
+- Amounts and dates use Latin digits in both languages (for example `1,50,000.50৳`), so figures are easy to compare.
 
 ## Self-hosting
 
