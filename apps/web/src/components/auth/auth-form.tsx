@@ -3,6 +3,8 @@
 import { AuthUserSchema, PASSWORD_MIN } from '@barakah/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { useI18n } from '../../i18n/client';
+import { translateFieldErrors } from '../../i18n/translate';
 import { browserApi } from '../../lib/browser-api';
 import { describeFailure, isOffline } from '../../lib/messages';
 import { FormAlert, TextField } from '../ui/field';
@@ -10,6 +12,7 @@ import { FormAlert, TextField } from '../ui/field';
 /** Register/login form: posts to the API (which sets the session cookie), then opens the dashboard. */
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<string>();
@@ -28,18 +31,25 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       return;
     }
     setBusy(false);
-    setErrors(res.errors ?? {});
-    setMessage(describeFailure(res, { offline: isOffline() }));
+    setErrors(translateFieldErrors(res.errors, t) ?? {});
+    setMessage(describeFailure(res, t, { offline: isOffline() }));
   }
 
   const isRegister = mode === 'register';
+  const pwId = `${mode}-password`;
   return (
     <form className="form" onSubmit={onSubmit} noValidate aria-busy={busy}>
       {isRegister && (
-        <TextField label="Your name" name="name" autoComplete="name" required error={errors.name} />
+        <TextField
+          label={t.auth.name}
+          name="name"
+          autoComplete="name"
+          required
+          error={errors.name}
+        />
       )}
       <TextField
-        label="Email"
+        label={t.auth.email}
         name="email"
         type="email"
         autoComplete="email"
@@ -48,12 +58,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         error={errors.email}
       />
       <div className="field">
-        <label className="field-label" htmlFor={`${mode}-password`}>
-          Password
+        <label className="field-label" htmlFor={pwId}>
+          {t.auth.password}
         </label>
         <div className="input-group">
           <input
-            id={`${mode}-password`}
+            id={pwId}
             className="input"
             name="password"
             type={showPassword ? 'text' : 'password'}
@@ -61,10 +71,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             required
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={
-              [
-                errors.password ? `${mode}-password-error` : '',
-                isRegister ? `${mode}-password-hint` : '',
-              ]
+              [errors.password ? `${pwId}-error` : '', isRegister ? `${pwId}-hint` : '']
                 .filter(Boolean)
                 .join(' ') || undefined
             }
@@ -73,27 +80,27 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             type="button"
             className="btn btn--ghost btn--sm"
             aria-pressed={showPassword}
-            aria-controls={`${mode}-password`}
+            aria-controls={pwId}
+            aria-label={t.auth.showPassword}
             onClick={() => setShowPassword((v) => !v)}
           >
-            {showPassword ? 'Hide' : 'Show'}
+            {showPassword ? t.auth.hide : t.auth.show}
           </button>
         </div>
         {errors.password && (
-          <span id={`${mode}-password-error`} className="field-error">
+          <span id={`${pwId}-error`} className="field-error">
             {errors.password.join(' ')}
           </span>
         )}
         {isRegister && (
-          <span id={`${mode}-password-hint`} className="field-hint">
-            At least {PASSWORD_MIN} characters. A short phrase is easy to remember and hard to
-            guess.
+          <span id={`${pwId}-hint`} className="field-hint">
+            {t.auth.passwordHint(PASSWORD_MIN)}
           </span>
         )}
       </div>
       <FormAlert message={message} />
       <button type="submit" className="btn btn--block" disabled={busy}>
-        {busy ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
+        {busy ? t.auth.wait : isRegister ? t.auth.submitRegister : t.auth.submitLogin}
       </button>
     </form>
   );

@@ -1,9 +1,11 @@
 import { Skeleton } from '../../components/ui/blocks';
+import { getI18n } from '../../i18n/server';
 
-export default function Loading() {
+export default async function Loading() {
+  const { t } = await getI18n();
   return (
     <div className="stack" role="status" aria-live="polite">
-      <span className="sr-only">Loading your budget…</span>
+      <span className="sr-only">{t.common.loading}</span>
       <Skeleton height="2.2rem" width="16rem" />
       <div className="grid-cards">
         {[0, 1, 2, 3].map((i) => (

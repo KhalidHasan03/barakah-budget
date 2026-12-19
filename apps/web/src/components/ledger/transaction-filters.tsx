@@ -1,9 +1,11 @@
 import type { Account, Category } from '@barakah/shared';
 import Link from 'next/link';
+import { getI18n } from '../../i18n/server';
+import { translateDataName } from '../../i18n/translate';
 import type { TransactionFilters as Filters } from '../../lib/filters';
 
 /** Plain GET form: filters live in the URL, work without JavaScript, and can be bookmarked. */
-export function TransactionFilters({
+export async function TransactionFilters({
   filters,
   accounts,
   categories,
@@ -12,13 +14,23 @@ export function TransactionFilters({
   accounts: Account[];
   categories: Category[];
 }) {
+  const { t } = await getI18n();
+  const F = t.transactions.filters;
   const active = Boolean(filters.from || filters.to || filters.accountId || filters.categoryId);
+  const options = (kind: Category['kind']) =>
+    categories
+      .filter((c) => c.kind === kind)
+      .map((c) => (
+        <option key={c.id} value={c.id}>
+          {translateDataName(c.name, t)}
+        </option>
+      ));
   return (
-    <form method="get" action="/transactions" className="form" aria-label="Filter transactions">
+    <form method="get" action="/transactions" className="form" aria-label={F.label}>
       <div className="form-row">
         <div className="field">
           <label className="field-label" htmlFor="f-from">
-            From
+            {F.from}
           </label>
           <input
             id="f-from"
@@ -30,13 +42,13 @@ export function TransactionFilters({
         </div>
         <div className="field">
           <label className="field-label" htmlFor="f-to">
-            To
+            {F.to}
           </label>
           <input id="f-to" className="input" type="date" name="to" defaultValue={filters.to} />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="f-account">
-            Account
+            {F.account}
           </label>
           <select
             id="f-account"
@@ -44,18 +56,18 @@ export function TransactionFilters({
             name="accountId"
             defaultValue={filters.accountId ?? ''}
           >
-            <option value="">All accounts</option>
+            <option value="">{F.allAccounts}</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
-                {a.archived ? ' (archived)' : ''}
+                {a.archived ? F.archivedSuffix : ''}
               </option>
             ))}
           </select>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="f-category">
-            Category
+            {F.category}
           </label>
           <select
             id="f-category"
@@ -63,35 +75,19 @@ export function TransactionFilters({
             name="categoryId"
             defaultValue={filters.categoryId ?? ''}
           >
-            <option value="">All categories</option>
-            <optgroup label="Spending">
-              {categories
-                .filter((c) => c.kind === 'EXPENSE')
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </optgroup>
-            <optgroup label="Income">
-              {categories
-                .filter((c) => c.kind === 'INCOME')
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </optgroup>
+            <option value="">{F.allCategories}</option>
+            <optgroup label={t.kinds.spending}>{options('EXPENSE')}</optgroup>
+            <optgroup label={t.kinds.income}>{options('INCOME')}</optgroup>
           </select>
         </div>
       </div>
       <div className="cluster">
         <button type="submit" className="btn btn--secondary btn--sm">
-          Apply filters
+          {F.apply}
         </button>
         {active && (
           <Link href="/transactions" className="btn btn--ghost btn--sm">
-            Clear
+            {F.clear}
           </Link>
         )}
       </div>

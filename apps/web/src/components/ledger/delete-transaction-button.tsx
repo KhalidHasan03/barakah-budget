@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useI18n } from '../../i18n/client';
 import { browserApi } from '../../lib/browser-api';
 import { useMutation } from './use-mutation';
 
@@ -14,6 +15,7 @@ export function DeleteTransactionButton({
   id: string;
   label: string;
 }) {
+  const { t } = useI18n();
   const { busy, message, run } = useMutation();
   const [confirming, setConfirming] = useState(false);
 
@@ -22,31 +24,31 @@ export function DeleteTransactionButton({
       <button
         type="button"
         className="btn btn--ghost btn--sm"
-        aria-label={`Delete ${label}`}
+        aria-label={t.transactions.table.deleteLabel(label)}
         onClick={() => setConfirming(true)}
       >
-        Delete
+        {t.common.delete}
       </button>
     );
   }
   return (
-    <span className="cluster" style={{ gap: '0.4rem', justifyContent: 'flex-end' }}>
+    <span className="cluster confirm" style={{ gap: '0.4rem', justifyContent: 'flex-end' }}>
       <button
         type="button"
         className="btn btn--danger btn--sm"
         disabled={busy}
         autoFocus
-        aria-label={`Confirm deleting ${label}`}
+        aria-label={t.transactions.table.confirmDeleteLabel(label)}
         onClick={() =>
           void run(() =>
             browserApi(`/ledgers/${ledgerId}/transactions/${id}`, null, { method: 'DELETE' }),
           )
         }
       >
-        {busy ? 'Deleting…' : 'Confirm'}
+        {busy ? t.common.deleting : t.common.confirm}
       </button>
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => setConfirming(false)}>
-        Cancel
+        {t.common.cancel}
       </button>
       {message && (
         <span className="field-error" role="alert">

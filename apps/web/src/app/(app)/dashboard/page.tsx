@@ -4,6 +4,8 @@ import { TransactionForm } from '../../../components/ledger/transaction-form';
 import { TransactionsTable } from '../../../components/ledger/transactions-table';
 import { Card, EmptyState, PageHeader, StatCard } from '../../../components/ui/blocks';
 import { Money } from '../../../components/ui/money';
+import { getI18n } from '../../../i18n/server';
+import { translateDataName } from '../../../i18n/translate';
 import {
   getAccounts,
   getAllTransactions,
@@ -12,14 +14,19 @@ import {
   getMe,
   getTransactionPage,
 } from '../../../lib/ledger-data';
-import { ACCOUNT_TYPE_LABEL } from '../../../lib/labels';
 import { monthRange, summarize } from '../../../lib/summary';
 
-export const metadata: Metadata = { title: 'Overview · Barakah Budget' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.meta.overview };
+}
 
 export default async function DashboardPage() {
-  const [user, ledger] = await Promise.all([getMe(), getLedger()]);
-  const month = monthRange(new Date());
+  const [user, ledger, { t, fmt }] = await Promise.all([getMe(), getLedger(), getI18n()]);
+  const D = t.dashboard;
+  const now = new Date();
+  const month = monthRange(now);
+  const monthLabel = fmt.month(now);
   const [accounts, categories, recent, monthTx] = await Promise.all([
     getAccounts(ledger.id),
     getCategories(ledger.id),
@@ -31,57 +38,53 @@ export default async function DashboardPage() {
   const active = accounts.filter((a) => !a.archived);
   const total = active.reduce((sum, a) => sum + a.balanceMinor, 0);
   const m = summarize(monthTx.items);
-  const firstName = user.name.split(/\s+/)[0];
+  const firstName = user.name.split(/\s+/)[0] ?? user.name;
 
   return (
     <>
       <PageHeader
-        eyebrow={`${ledger.name} budget`}
-        title={`Assalamu alaikum, ${firstName}`}
-        description={`Here is where things stand for ${month.label}.`}
+        eyebrow={t.common.budgetEyebrow(translateDataName(ledger.name, t))}
+        title={D.greeting(firstName)}
+        description={D.intro(monthLabel)}
         actions={
           <Link href="/transactions" className="btn btn--secondary">
-            All transactions
+            {D.allTransactions}
           </Link>
         }
       />
 
-      <section aria-label="Summary" className="grid-cards">
+      <section aria-label={D.summaryLabel} className="grid-cards">
         <StatCard
           accent
-          label="Total balance"
+          label={D.totalBalance}
           value={<Money minor={total} currency={currency} />}
-          note={`Across ${active.length} ${active.length === 1 ? 'account' : 'accounts'}`}
+          note={D.acrossAccounts(active.length)}
         />
         <StatCard
-          label={`Income · ${month.label}`}
+          label={D.incomeIn(monthLabel)}
           value={<Money minor={m.incomeMinor} currency={currency} tone="income" />}
         />
         <StatCard
-          label={`Spending · ${month.label}`}
+          label={D.spendingIn(monthLabel)}
           value={<Money minor={m.expenseMinor} currency={currency} tone="expense" />}
         />
         <StatCard
-          label="Net this month"
+          label={D.netMonth}
           value={<Money minor={m.netMinor} currency={currency} />}
-          note={
-            monthTx.complete
-              ? `${m.count} ${m.count === 1 ? 'transaction' : 'transactions'}`
-              : 'Showing the first 2,000 transactions'
-          }
+          note={monthTx.complete ? D.txCount(fmt.count(m.count), m.count) : D.capped}
         />
       </section>
 
       <div className="split">
         <div className="stack">
           <Card
-            title="Recent activity"
+            title={D.recent}
             labelledBy="recent-title"
-            action={<Link href="/transactions">View all</Link>}
+            action={<Link href="/transactions">{t.common.viewAll}</Link>}
           >
             {recent.items.length === 0 ? (
-              <EmptyState title="Nothing recorded yet">
-                <p>Your first income or expense will appear here.</p>
+              <EmptyState title={D.nothingYet}>
+                <p>{D.nothingYetBody}</p>
               </EmptyState>
             ) : (
               <TransactionsTable
@@ -90,20 +93,20 @@ export default async function DashboardPage() {
                 items={recent.items}
                 accounts={accounts}
                 categories={categories}
-                caption="Most recent transactions"
+                caption={D.recentCaption}
               />
             )}
           </Card>
           <Card
-            title="Accounts"
+            title={D.accounts}
             labelledBy="accounts-title"
-            action={<Link href="/accounts">Manage</Link>}
+            action={<Link href="/accounts">{t.common.manage}</Link>}
           >
             {active.length === 0 ? (
-              <EmptyState title="No accounts yet">
-                <p>Add your cash, bank account or mobile wallet to start.</p>
+              <EmptyState title={D.noAccounts}>
+                <p>{D.noAccountsBody}</p>
                 <Link href="/accounts" className="btn btn--sm">
-                  Add an account
+                  {D.addAccount}
                 </Link>
               </EmptyState>
             ) : (
@@ -112,7 +115,7 @@ export default async function DashboardPage() {
                   <li key={a.id} className="list-item">
                     <span className="list-item-main">
                       <span className="list-item-title">{a.name}</span>
-                      <span className="list-item-meta">{ACCOUNT_TYPE_LABEL[a.type]}</span>
+                      <span className="list-item-meta">{t.accountTypes[a.type]}</span>
                     </span>
                     <Money minor={a.balanceMinor} currency={currency} />
                   </li>
@@ -121,7 +124,7 @@ export default async function DashboardPage() {
             )}
           </Card>
         </div>
-        <Card title="Quick add" labelledBy="quick-add-title">
+        <Card title={D.quickAdd} labelledBy="quick-add-title">
           <TransactionForm
             ledgerId={ledger.id}
             currency={currency}

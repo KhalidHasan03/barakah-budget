@@ -2,21 +2,23 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useI18n } from '../../i18n/client';
 
 const LINKS = [
-  ['/dashboard', 'Overview'],
-  ['/transactions', 'Transactions'],
-  ['/accounts', 'Accounts'],
-  ['/categories', 'Categories'],
+  ['/dashboard', 'overview'],
+  ['/transactions', 'transactions'],
+  ['/accounts', 'accounts'],
+  ['/categories', 'categories'],
 ] as const;
 
 export function AppNav() {
   const pathname = usePathname();
+  const { t } = useI18n();
   return (
-    <nav className="nav" aria-label="Main">
-      {LINKS.map(([href, label]) => (
+    <nav className="nav" aria-label={t.nav.main}>
+      {LINKS.map(([href, key]) => (
         <Link key={href} href={href} aria-current={pathname.startsWith(href) ? 'page' : undefined}>
-          {label}
+          {t.nav[key]}
         </Link>
       ))}
     </nav>

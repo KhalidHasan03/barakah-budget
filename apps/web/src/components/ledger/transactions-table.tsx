@@ -1,19 +1,10 @@
 import type { Account, Category, Transaction } from '@barakah/shared';
+import { getI18n } from '../../i18n/server';
+import { translateDataName } from '../../i18n/translate';
 import { Money } from '../ui/money';
 import { DeleteTransactionButton } from './delete-transaction-button';
 
-const dateFmt = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-export function formatDate(d: string): string {
-  return dateFmt.format(new Date(`${d}T00:00:00Z`));
-}
-
-export function TransactionsTable({
+export async function TransactionsTable({
   ledgerId,
   currency,
   items,
@@ -28,46 +19,52 @@ export function TransactionsTable({
   categories: Category[];
   caption: string;
 }) {
+  const { t, fmt } = await getI18n();
+  const T = t.transactions.table;
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
-  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+  const categoryName = new Map(categories.map((c) => [c.id, translateDataName(c.name, t)]));
   return (
     <div className="table-wrap">
       <table className="table">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Details</th>
-            <th scope="col">Account</th>
+            <th scope="col">{T.date}</th>
+            <th scope="col">{T.details}</th>
+            <th scope="col">{T.account}</th>
             <th scope="col" className="num">
-              Amount
+              {T.amount}
             </th>
             <th scope="col">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t.common.actions}</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          {items.map((t) => {
-            const category = t.categoryId ? categoryName.get(t.categoryId) : undefined;
-            const label = `${category ?? 'uncategorised'} ${t.kind === 'INCOME' ? 'income' : 'expense'} on ${formatDate(t.occurredOn)}`;
+          {items.map((tx) => {
+            const category = tx.categoryId ? categoryName.get(tx.categoryId) : undefined;
+            const date = fmt.date(tx.occurredOn);
             return (
-              <tr key={t.id}>
+              <tr key={tx.id}>
                 <td className="faint" style={{ whiteSpace: 'nowrap' }}>
-                  {formatDate(t.occurredOn)}
+                  <time dateTime={tx.occurredOn}>{date}</time>
                 </td>
                 <td>
                   <div className="list-item-main">
-                    <span>{category ?? <span className="faint">Uncategorised</span>}</span>
-                    {t.note && <span className="list-item-meta">{t.note}</span>}
+                    <span>{category ?? <span className="faint">{T.uncategorised}</span>}</span>
+                    {tx.note && <span className="list-item-meta">{tx.note}</span>}
                   </div>
                 </td>
-                <td className="muted">{accountName.get(t.accountId) ?? '—'}</td>
+                <td className="muted">{accountName.get(tx.accountId) ?? '—'}</td>
                 <td className="num">
-                  <Money minor={t.amountMinor} currency={currency} kind={t.kind} />
+                  <Money minor={tx.amountMinor} currency={currency} kind={tx.kind} />
                 </td>
                 <td className="actions">
-                  <DeleteTransactionButton ledgerId={ledgerId} id={t.id} label={label} />
+                  <DeleteTransactionButton
+                    ledgerId={ledgerId}
+                    id={tx.id}
+                    label={T.rowLabel(category ?? T.uncategorised, tx.kind, date)}
+                  />
                 </td>
               </tr>
             );

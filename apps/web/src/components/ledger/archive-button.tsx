@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useI18n } from '../../i18n/client';
 import { browserApi } from '../../lib/browser-api';
 import { useMutation } from './use-mutation';
 
@@ -17,6 +18,7 @@ export function ArchiveButton({
   archived: boolean;
   name: string;
 }) {
+  const { t } = useI18n();
   const { busy, message, run } = useMutation();
   const [confirming, setConfirming] = useState(false);
   const toggle = () =>
@@ -25,6 +27,11 @@ export function ArchiveButton({
         if (ok) setConfirming(false);
       },
     );
+  const error = message && (
+    <span className="field-error" role="alert">
+      {message}
+    </span>
+  );
 
   if (archived) {
     return (
@@ -33,16 +40,12 @@ export function ArchiveButton({
           type="button"
           className="btn btn--ghost btn--sm"
           disabled={busy}
-          aria-label={`Restore ${name}`}
+          aria-label={t.archive.restoreLabel(name)}
           onClick={toggle}
         >
-          {busy ? 'Restoring…' : 'Restore'}
+          {busy ? t.common.restoring : t.common.restore}
         </button>
-        {message && (
-          <span className="field-error" role="alert">
-            {message}
-          </span>
-        )}
+        {error}
       </span>
     );
   }
@@ -52,10 +55,10 @@ export function ArchiveButton({
       <button
         type="button"
         className="btn btn--ghost btn--sm"
-        aria-label={`Archive ${name}`}
+        aria-label={t.archive.archiveLabel(name)}
         onClick={() => setConfirming(true)}
       >
-        Archive
+        {t.common.archive}
       </button>
     );
   }
@@ -67,19 +70,15 @@ export function ArchiveButton({
         className="btn btn--danger btn--sm"
         disabled={busy}
         autoFocus
-        aria-label={`Confirm archiving ${name}`}
+        aria-label={t.archive.confirmLabel(name)}
         onClick={toggle}
       >
-        {busy ? 'Archiving…' : 'Confirm'}
+        {busy ? t.common.archiving : t.common.confirm}
       </button>
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => setConfirming(false)}>
-        Cancel
+        {t.common.cancel}
       </button>
-      {message && (
-        <span className="field-error" role="alert">
-          {message}
-        </span>
-      )}
+      {error}
     </span>
   );
 }

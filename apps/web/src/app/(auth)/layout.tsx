@@ -1,23 +1,27 @@
 import type { ReactNode } from 'react';
-import { Brand } from '../../components/brand';
+import { Brand, BrandLogo } from '../../components/brand';
+import { LanguageSwitcher } from '../../components/i18n/language-switcher';
+import { getI18n } from '../../i18n/server';
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+export default async function AuthLayout({ children }: { children: ReactNode }) {
+  const { t } = await getI18n();
   return (
     <div className="auth-shell">
       <aside className="auth-aside">
-        <Brand />
-        <blockquote>
-          Spend with intention, save with purpose, and give with an open hand.
-          <p
-            className="muted"
-            style={{ fontFamily: 'var(--font-sans)', fontSize: '0.95rem', marginTop: '1rem' }}
-          >
-            Barakah Budget helps you see your money clearly, without judgement.
-          </p>
-        </blockquote>
-        <p className="faint">Private by design · amounts exact to the paisa</p>
+        <Brand label={t.common.brandHome} />
+        <div className="stack">
+          <BrandLogo size={96} alt={t.common.logoAlt} />
+          <blockquote>
+            {t.auth.asideQuote}
+            <p className="muted auth-aside-body">{t.auth.asideBody}</p>
+          </blockquote>
+        </div>
+        <p className="faint">{t.auth.asideFoot}</p>
       </aside>
       <main id="main" className="auth-main">
+        <div className="auth-topbar">
+          <LanguageSwitcher />
+        </div>
         {children}
       </main>
     </div>

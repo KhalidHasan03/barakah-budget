@@ -9,6 +9,8 @@ import {
 } from '@barakah/shared';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { useI18n } from '../../i18n/client';
+import { translateDataName } from '../../i18n/translate';
 import { browserApi } from '../../lib/browser-api';
 import { toDateString } from '../../lib/summary';
 import { FormAlert, SelectField, TextField } from '../ui/field';
@@ -25,6 +27,8 @@ export function TransactionForm({
   accounts: Account[];
   categories: Category[];
 }) {
+  const { t } = useI18n();
+  const F = t.transactions.form;
   const { busy, message, errors, run, fail } = useMutation();
   const [kind, setKind] = useState<CategoryKind>('EXPENSE');
   const [saved, setSaved] = useState<string>();
@@ -34,7 +38,7 @@ export function TransactionForm({
   if (usable.length === 0) {
     return (
       <p className="muted">
-        Add an account first. <Link href="/accounts">Go to accounts</Link>
+        {F.addAccountFirst} <Link href="/accounts">{F.goToAccounts}</Link>
       </p>
     );
   }
@@ -46,7 +50,7 @@ export function TransactionForm({
     const data = new FormData(form);
     const amountMinor = parseMajorToMinor(String(data.get('amount') ?? ''));
     if (!amountMinor) {
-      fail({ amountMinor: ['Enter an amount greater than 0, like 250 or 250.50'] });
+      fail({ amountMinor: [F.amountError] });
       return;
     }
     const ok = await run(() =>
@@ -64,7 +68,7 @@ export function TransactionForm({
     );
     if (ok) {
       form.reset();
-      setSaved(kind === 'INCOME' ? 'Income recorded.' : 'Expense recorded.');
+      setSaved(kind === 'INCOME' ? F.savedIncome : F.savedExpense);
     }
   }
 
@@ -72,7 +76,7 @@ export function TransactionForm({
     <form className="form" onSubmit={onSubmit} noValidate aria-busy={busy}>
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="field-label" style={{ marginBottom: '0.4rem' }}>
-          Type
+          {t.common.type}
         </legend>
         <div className="segmented">
           {(['EXPENSE', 'INCOME'] as const).map((k) => (
@@ -84,13 +88,13 @@ export function TransactionForm({
                 checked={kind === k}
                 onChange={() => setKind(k)}
               />
-              <span>{k === 'EXPENSE' ? 'Money out' : 'Money in'}</span>
+              <span>{k === 'EXPENSE' ? t.kinds.moneyOut : t.kinds.moneyIn}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <TextField
-        label={`Amount (${currency})`}
+        label={F.amount(currency)}
         name="amount"
         inputMode="decimal"
         autoComplete="off"
@@ -100,7 +104,7 @@ export function TransactionForm({
         error={errors.amountMinor}
       />
       <div className="form-row">
-        <SelectField label="Account" name="accountId" error={errors.accountId}>
+        <SelectField label={F.account} name="accountId" error={errors.accountId}>
           {usable.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -109,22 +113,22 @@ export function TransactionForm({
         </SelectField>
         <SelectField
           key={kind}
-          label="Category"
+          label={F.category}
           name="categoryId"
           defaultValue=""
           error={errors.categoryId}
         >
-          <option value="">No category</option>
+          <option value="">{F.noCategory}</option>
           {choices.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {translateDataName(c.name, t)}
             </option>
           ))}
         </SelectField>
       </div>
       <div className="form-row">
         <TextField
-          label="Date"
+          label={F.date}
           name="occurredOn"
           type="date"
           required
@@ -133,17 +137,17 @@ export function TransactionForm({
           error={errors.occurredOn}
         />
         <TextField
-          label="Note"
+          label={F.note}
           name="note"
           maxLength={500}
-          placeholder="Optional"
+          placeholder={F.notePlaceholder}
           error={errors.note}
         />
       </div>
       <FormAlert message={message} />
       <FormAlert message={saved} tone="success" />
       <button type="submit" className="btn" disabled={busy}>
-        {busy ? 'Saving…' : kind === 'INCOME' ? 'Record income' : 'Record expense'}
+        {busy ? F.saving : kind === 'INCOME' ? F.recordIncome : F.recordExpense}
       </button>
     </form>
   );

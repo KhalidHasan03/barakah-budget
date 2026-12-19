@@ -1,47 +1,25 @@
 'use client';
 
-import { formatMinor, parseMajorToMinor } from '@barakah/shared';
+import { parseMajorToMinor } from '@barakah/shared';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
+import { useI18n } from '../../i18n/client';
 import {
   calculateRunway,
   DAYS_PER_MONTH,
-  formatRunway,
   RUNWAY_SCALE_MONTHS,
   type RunwayVerdict,
   type SavingsAnswer,
 } from '../../lib/runway';
 
-const CURRENCIES = { BDT: 'en-BD', USD: 'en-US' } as const;
-type Currency = keyof typeof CURRENCIES;
-
-const ANSWERS: { value: SavingsAnswer; label: string }[] = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'zero', label: 'Starting from zero' },
-  { value: 'undisclosed', label: 'Prefer not to say' },
-];
-
-const VERDICT: Record<RunwayVerdict, { title: string; body: string; tone: string }> = {
-  critical: {
-    title: 'Fragile',
-    body: 'Less than a month is covered. A first goal of 30 days of essentials changes a lot.',
-    tone: 'expense',
-  },
-  rebuilding: {
-    title: 'Rebuilding',
-    body: 'Your first month is covered. A 3-month cushion is the next steady step.',
-    tone: 'gold',
-  },
-  steady: {
-    title: 'Steady',
-    body: 'A real cushion. Six months of essentials brings lasting stability.',
-    tone: 'income',
-  },
-  resilient: {
-    title: 'Resilient',
-    body: 'Six months or more is covered. A good moment to plan your giving.',
-    tone: 'income',
-  },
+const CURRENCIES = ['BDT', 'USD'] as const;
+type Currency = (typeof CURRENCIES)[number];
+const ANSWERS: SavingsAnswer[] = ['yes', 'zero', 'undisclosed'];
+const VERDICT_TONE: Record<RunwayVerdict, string> = {
+  critical: 'expense',
+  rebuilding: 'gold',
+  steady: 'income',
+  resilient: 'income',
 };
 
 /** '' is zero; anything else must be a valid amount. */
@@ -50,10 +28,53 @@ function parseAmount(raw: string): number | null {
   return trimmed === '' ? 0 : parseMajorToMinor(trimmed);
 }
 
-const AMOUNT_HINT = 'Enter an amount like 25,000 or 25,000.50';
+function AmountStep({
+  id,
+  step,
+  label,
+  hint,
+  error,
+  value,
+  onChange,
+}: {
+  id: string;
+  step: number;
+  label: ReactNode;
+  hint: string;
+  error: string | null;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="calc-step">
+      <label className="calc-label" htmlFor={id}>
+        <span className="step-num" aria-hidden="true">
+          {step}
+        </span>
+        <span>{label}</span>
+      </label>
+      <input
+        id={id}
+        className="input input--money"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${id}-hint`}
+      />
+      <span id={`${id}-hint`} className={error ? 'field-error' : 'field-hint'}>
+        {error ?? hint}
+      </span>
+    </div>
+  );
+}
 
 export function RunwayCalculator() {
   const id = useId();
+  const { t, fmt } = useI18n();
+  const R = t.runway;
   const [answer, setAnswer] = useState<SavingsAnswer>('yes');
   const [currency, setCurrency] = useState<Currency>('BDT');
   const [savings, setSavings] = useState('150,000');
@@ -68,22 +89,22 @@ export function RunwayCalculator() {
     essentials: essentialsMinor === null,
     sadaqah: sadaqahMinor === null,
   };
+  const hasError = invalid.savings || invalid.essentials || invalid.sadaqah;
   const result = calculateRunway({
     answer,
     savingsMinor: savingsMinor ?? 0,
     essentialsMinor: essentialsMinor ?? 0,
     sadaqahMinor: sadaqahMinor ?? 0,
   });
-  const money = (minor: number) => formatMinor(minor, currency, CURRENCIES[currency]);
-  const hasError = invalid.savings || invalid.essentials || invalid.sadaqah;
-  const verdict = VERDICT[result.verdict];
+  const money = (minor: number) => fmt.money(minor, currency);
+  const verdict = R.verdicts[result.verdict];
 
   return (
     <section className="calc card" aria-labelledby={`${id}-title`}>
       <header className="calc-head">
-        <p className="eyebrow">Barakah runway</p>
-        <h2 id={`${id}-title`}>How long would your savings carry you?</h2>
-        <p className="muted">Four quick questions. Nothing you type leaves this page.</p>
+        <p className="eyebrow">{R.eyebrow}</p>
+        <h2 id={`${id}-title`}>{R.title}</h2>
+        <p className="muted">{R.intro}</p>
       </header>
 
       <form className="calc-form" onSubmit={(e) => e.preventDefault()} noValidate>
@@ -92,19 +113,19 @@ export function RunwayCalculator() {
             <span className="step-num" aria-hidden="true">
               1
             </span>
-            Do you currently have liquid savings?
+            {R.q1}
           </legend>
           <div className="segmented segmented--wrap">
             {ANSWERS.map((a) => (
-              <label key={a.value}>
+              <label key={a}>
                 <input
                   type="radio"
                   name={`${id}-answer`}
-                  value={a.value}
-                  checked={answer === a.value}
-                  onChange={() => setAnswer(a.value)}
+                  value={a}
+                  checked={answer === a}
+                  onChange={() => setAnswer(a)}
                 />
-                <span>{a.label}</span>
+                <span>{R.answers[a]}</span>
               </label>
             ))}
           </div>
@@ -115,16 +136,16 @@ export function RunwayCalculator() {
             <span className="step-num" aria-hidden="true">
               2
             </span>
-            Savings and cash on hand
+            <span>{R.q2}</span>
           </label>
           <div className="money-input">
             <select
-              aria-label="Currency"
+              aria-label={R.currency}
               className="select"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as Currency)}
             >
-              {Object.keys(CURRENCIES).map((c) => (
+              {CURRENCIES.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -134,7 +155,11 @@ export function RunwayCalculator() {
               inputMode="decimal"
               autoComplete="off"
               placeholder={
-                answer === 'yes' ? '0' : answer === 'zero' ? 'Starting from zero' : 'Not shared'
+                answer === 'yes'
+                  ? '0'
+                  : answer === 'zero'
+                    ? R.placeholderZero
+                    : R.placeholderUndisclosed
               }
               disabled={answer !== 'yes'}
               value={answer === 'yes' ? savings : ''}
@@ -147,92 +172,54 @@ export function RunwayCalculator() {
             id={`${id}-savings-hint`}
             className={invalid.savings ? 'field-error' : 'field-hint'}
           >
-            {invalid.savings
-              ? AMOUNT_HINT
-              : 'Money you could use this month: cash, bank, mobile wallets.'}
+            {invalid.savings ? R.amountError : R.q2Hint}
           </span>
         </div>
 
-        <div className="calc-step">
-          <label className="calc-label" htmlFor={`${id}-essentials`}>
-            <span className="step-num" aria-hidden="true">
-              3
-            </span>
-            Essential spending each month
-          </label>
-          <input
-            id={`${id}-essentials`}
-            className="input input--money"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0"
-            value={essentials}
-            onChange={(e) => setEssentials(e.target.value)}
-            aria-invalid={invalid.essentials || undefined}
-            aria-describedby={`${id}-essentials-hint`}
-          />
-          <span
-            id={`${id}-essentials-hint`}
-            className={invalid.essentials ? 'field-error' : 'field-hint'}
-          >
-            {invalid.essentials
-              ? AMOUNT_HINT
-              : 'Housing, food, utilities, transport and family you support.'}
-          </span>
-        </div>
-
-        <div className="calc-step">
-          <label className="calc-label" htmlFor={`${id}-sadaqah`}>
-            <span className="step-num" aria-hidden="true">
-              4
-            </span>
-            <span>
-              Monthly sadaqah or buffer <span className="faint">(optional)</span>
-            </span>
-          </label>
-          <input
-            id={`${id}-sadaqah`}
-            className="input input--money"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0"
-            value={sadaqah}
-            onChange={(e) => setSadaqah(e.target.value)}
-            aria-invalid={invalid.sadaqah || undefined}
-            aria-describedby={`${id}-sadaqah-hint`}
-          />
-          <span
-            id={`${id}-sadaqah-hint`}
-            className={invalid.sadaqah ? 'field-error' : 'field-hint'}
-          >
-            {invalid.sadaqah ? AMOUNT_HINT : 'Giving you want to keep up even in a lean month.'}
-          </span>
-        </div>
+        <AmountStep
+          id={`${id}-essentials`}
+          step={3}
+          label={R.q3}
+          hint={R.q3Hint}
+          error={invalid.essentials ? R.amountError : null}
+          value={essentials}
+          onChange={setEssentials}
+        />
+        <AmountStep
+          id={`${id}-sadaqah`}
+          step={4}
+          label={
+            <>
+              {R.q4} <span className="faint">{t.common.optional}</span>
+            </>
+          }
+          hint={R.q4Hint}
+          error={invalid.sadaqah ? R.amountError : null}
+          value={sadaqah}
+          onChange={setSadaqah}
+        />
       </form>
 
       <div className="calc-result" aria-live="polite" aria-atomic="true">
         {hasError ? (
-          <p className="muted">Fix the highlighted amount to see your runway.</p>
+          <p className="muted">{R.fixAmount}</p>
         ) : result.status === 'needs-spending' ? (
-          <p className="muted">Add your essential monthly spending to see your runway.</p>
+          <p className="muted">{R.needsSpending}</p>
         ) : result.status === 'undisclosed' ? (
           <div className="stack-sm">
-            <p className="stat-label">Your targets</p>
-            <p className="muted">
-              No problem. Based on {money(result.monthlyOutflowMinor)} a month, here is what each
-              milestone takes.
-            </p>
+            <p className="stat-label">{R.targetsLabel}</p>
+            <p className="muted">{R.targetsBody(money(result.monthlyOutflowMinor))}</p>
           </div>
         ) : (
           <div className="stack-sm">
-            <p className="stat-label">
-              {answer === 'zero' ? 'Your starting point' : 'Estimated runway'}
-            </p>
-            <p className="calc-runway">
-              {answer === 'zero' ? 'Starting fresh' : formatRunway(result.months, result.days)}
+            <p className="stat-label">{answer === 'zero' ? R.startingPoint : R.estimated}</p>
+            <p className="calc-runway num">
+              {answer === 'zero' ? R.startingFresh : R.duration(result.months, result.days)}
             </p>
             <p>
-              <span className={`badge badge--${verdict.tone}`}>{verdict.title}</span>{' '}
+              <span className={`badge badge--${VERDICT_TONE[result.verdict]}`}>
+                {verdict.title}
+              </span>{' '}
               <span className="muted">{verdict.body}</span>
             </p>
           </div>
@@ -250,7 +237,7 @@ export function RunwayCalculator() {
                   className={`runway-mark ${m.reached ? 'is-reached' : ''}`}
                   style={{ left: `${(m.months / RUNWAY_SCALE_MONTHS) * 100}%` }}
                 >
-                  <span>{m.months === 1 ? '30d' : `${m.months}m`}</span>
+                  <span>{R.marks[m.key]}</span>
                 </span>
               ))}
             </div>
@@ -259,13 +246,13 @@ export function RunwayCalculator() {
             {result.milestones.map((m) => (
               <li key={m.key} className={m.reached ? 'is-reached' : ''}>
                 <span className="milestone-dot" aria-hidden="true" />
-                <span className="milestone-label">{m.label}</span>
+                <span className="milestone-label">{R.milestones[m.key]}</span>
                 <span className="money milestone-value">
                   {result.status === 'undisclosed'
                     ? money(m.targetMinor)
                     : m.reached
-                      ? 'Reached'
-                      : `${money(m.shortfallMinor)} to go`}
+                      ? R.reached
+                      : R.toGo(money(m.shortfallMinor))}
                 </span>
               </li>
             ))}
@@ -274,25 +261,19 @@ export function RunwayCalculator() {
       )}
 
       <details className="calc-notes">
-        <summary>How this is worked out</summary>
+        <summary>{R.notesSummary}</summary>
+        <p>{R.notesBody(DAYS_PER_MONTH)}</p>
         <p>
-          Runway is your savings divided by essentials plus any sadaqah or buffer, counting a month
-          as {DAYS_PER_MONTH} days. It assumes no new income, and no interest, investment returns or
-          inflation. It is a planning aid, not financial advice.
-        </p>
-        <p>
-          <strong>Zakat awareness:</strong> if your savings stay at or above the nisab for a full
-          lunar year, zakat may be due on them. This calculator does not assess zakat; please
-          confirm with a qualified scholar.
+          <strong>{R.zakatTitle}</strong> {R.zakatBody}
         </p>
       </details>
 
       <div className="cluster">
         <Link href="/register" className="btn">
-          Create an account
+          {R.ctaRegister}
         </Link>
         <Link href="/login" className="btn btn--ghost">
-          Sign in
+          {R.ctaSignIn}
         </Link>
       </div>
     </section>

@@ -1,19 +1,18 @@
+import type { Dictionary } from '../i18n/en';
+import { translateApiMessage } from '../i18n/translate';
 import type { ApiError } from './api-client';
 
-/** One user-facing sentence for a failed API call. */
+/** One user-facing sentence, in the user's language, for a failed API call. */
 export function describeFailure(
   res: ApiError,
+  t: Dictionary,
   { offline = false }: { offline?: boolean } = {},
 ): string {
-  if (res.status === 0) {
-    return offline
-      ? 'You appear to be offline. Check your connection and try again.'
-      : 'We couldn’t reach the Barakah Budget server. It may be restarting; please try again in a moment.';
-  }
-  if (res.status === 429) return 'Too many attempts. Please wait a minute and try again.';
-  if (res.errors) return 'Please fix the highlighted fields.';
-  if (res.status >= 500) return 'Something went wrong on our side. Please try again.';
-  return res.message;
+  if (res.status === 0) return offline ? t.errors.offline : t.errors.unreachable;
+  if (res.status === 429) return t.errors.rateLimited;
+  if (res.errors) return t.common.fixFields;
+  if (res.status >= 500) return t.errors.server;
+  return translateApiMessage(res.message, t);
 }
 
 export function isOffline(): boolean {

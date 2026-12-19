@@ -22,7 +22,6 @@ export interface RunwayInput {
 
 export interface RunwayMilestone {
   key: 'essentials' | 'cushion' | 'stability';
-  label: string;
   months: number;
   targetMinor: number;
   reached: boolean;
@@ -41,10 +40,11 @@ export interface RunwayResult {
   milestones: RunwayMilestone[];
 }
 
+/** Labels live in the i18n dictionaries (runway.milestones). */
 const MILESTONES = [
-  { key: 'essentials', label: '30 days of essentials', months: 1 },
-  { key: 'cushion', label: '3-month cushion', months: 3 },
-  { key: 'stability', label: '6-month stability', months: 6 },
+  { key: 'essentials', months: 1 },
+  { key: 'cushion', months: 3 },
+  { key: 'stability', months: 6 },
 ] as const;
 
 export function verdictFor(totalDays: number): RunwayVerdict {

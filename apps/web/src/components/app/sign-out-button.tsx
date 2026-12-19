@@ -2,10 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useI18n } from '../../i18n/client';
 import { browserApi } from '../../lib/browser-api';
 
 export function SignOutButton() {
   const router = useRouter();
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -19,7 +21,7 @@ export function SignOutButton() {
         router.refresh();
       }}
     >
-      {busy ? 'Signing out…' : 'Sign out'}
+      {busy ? t.common.signingOut : t.common.signOut}
     </button>
   );
 }

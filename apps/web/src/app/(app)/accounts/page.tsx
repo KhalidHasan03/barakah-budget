@@ -3,13 +3,18 @@ import { AccountForm } from '../../../components/ledger/account-form';
 import { ArchiveButton } from '../../../components/ledger/archive-button';
 import { Card, EmptyState, PageHeader, StatCard } from '../../../components/ui/blocks';
 import { Money } from '../../../components/ui/money';
-import { ACCOUNT_TYPE_LABEL } from '../../../lib/labels';
+import { getI18n } from '../../../i18n/server';
+import { translateDataName } from '../../../i18n/translate';
 import { getAccounts, getLedger } from '../../../lib/ledger-data';
 
-export const metadata: Metadata = { title: 'Accounts · Barakah Budget' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.meta.accounts };
+}
 
 export default async function AccountsPage() {
-  const ledger = await getLedger();
+  const [ledger, { t }] = await Promise.all([getLedger(), getI18n()]);
+  const A = t.accounts;
   const accounts = await getAccounts(ledger.id);
   const currency = ledger.currencyCode;
   const active = accounts.filter((a) => !a.archived);
@@ -19,27 +24,27 @@ export default async function AccountsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={`${ledger.name} budget`}
-        title="Accounts"
-        description="Cash, bank accounts, mobile wallets and cards: everywhere your money lives."
+        eyebrow={t.common.budgetEyebrow(translateDataName(ledger.name, t))}
+        title={t.meta.accounts}
+        description={A.intro}
       />
       <div className="split">
         <div className="stack">
           {active.length === 0 ? (
-            <EmptyState title="No accounts yet">
-              <p>Add your first account with the form to start tracking balances.</p>
+            <EmptyState title={A.empty}>
+              <p>{A.emptyBody}</p>
             </EmptyState>
           ) : (
-            <section aria-label="Active accounts" className="grid-cards">
+            <section aria-label={A.activeLabel} className="grid-cards">
               <StatCard
                 accent
-                label="Total balance"
+                label={t.dashboard.totalBalance}
                 value={<Money minor={total} currency={currency} />}
               />
               {active.map((a) => (
                 <article key={a.id} className="card stat">
                   <div className="cluster" style={{ justifyContent: 'space-between' }}>
-                    <span className="badge">{ACCOUNT_TYPE_LABEL[a.type]}</span>
+                    <span className="badge">{t.accountTypes[a.type]}</span>
                     <ArchiveButton
                       path={`/ledgers/${ledger.id}/accounts/${a.id}`}
                       archived={false}
@@ -51,7 +56,7 @@ export default async function AccountsPage() {
                     <Money minor={a.balanceMinor} currency={currency} />
                   </span>
                   <span className="stat-note">
-                    Opening <Money minor={a.openingBalanceMinor} currency={currency} />
+                    {A.opening} <Money minor={a.openingBalanceMinor} currency={currency} />
                   </span>
                 </article>
               ))}
@@ -59,16 +64,16 @@ export default async function AccountsPage() {
           )}
 
           {archived.length > 0 && (
-            <Card title="Archived" labelledBy="archived-accounts">
+            <Card title={A.archivedTitle} labelledBy="archived-accounts">
               <p className="muted" style={{ marginBottom: '0.5rem' }}>
-                Archived accounts keep their history but can&apos;t be used for new transactions.
+                {A.archivedBody}
               </p>
               <ul className="list">
                 {archived.map((a) => (
                   <li key={a.id} className="list-item">
                     <span className="list-item-main">
                       <span className="list-item-title">{a.name}</span>
-                      <span className="list-item-meta">{ACCOUNT_TYPE_LABEL[a.type]}</span>
+                      <span className="list-item-meta">{t.accountTypes[a.type]}</span>
                     </span>
                     <span className="cluster">
                       <Money minor={a.balanceMinor} currency={currency} />
@@ -84,7 +89,7 @@ export default async function AccountsPage() {
             </Card>
           )}
         </div>
-        <Card title="Add an account" labelledBy="add-account-title">
+        <Card title={A.add} labelledBy="add-account-title">
           <AccountForm ledgerId={ledger.id} currency={currency} />
         </Card>
       </div>

@@ -2,20 +2,25 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AuthForm } from '../../../components/auth/auth-form';
 import { Brand } from '../../../components/brand';
+import { getI18n } from '../../../i18n/server';
 
-export const metadata: Metadata = { title: 'Create account · Barakah Budget' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.meta.register };
+}
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const { t } = await getI18n();
   return (
     <div className="auth-card">
-      <Brand />
+      <Brand label={t.common.brandHome} />
       <div className="stack-sm">
-        <h1>Create your account</h1>
-        <p className="muted">A personal budget is set up for you, with starter categories.</p>
+        <h1>{t.auth.registerTitle}</h1>
+        <p className="muted">{t.auth.registerSubtitle}</p>
       </div>
       <AuthForm mode="register" />
       <p className="muted">
-        Already have an account? <Link href="/login">Sign in</Link>
+        {t.auth.haveAccount} <Link href="/login">{t.auth.signInLink}</Link>
       </p>
     </div>
   );

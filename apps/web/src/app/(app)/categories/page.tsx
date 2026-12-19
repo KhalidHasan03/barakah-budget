@@ -3,37 +3,54 @@ import type { Metadata } from 'next';
 import { ArchiveButton } from '../../../components/ledger/archive-button';
 import { CategoryForm } from '../../../components/ledger/category-form';
 import { Card, EmptyState, PageHeader } from '../../../components/ui/blocks';
+import type { Dictionary } from '../../../i18n/en';
+import { getI18n } from '../../../i18n/server';
+import { translateDataName } from '../../../i18n/translate';
 import { getCategories, getLedger } from '../../../lib/ledger-data';
 
-export const metadata: Metadata = { title: 'Categories · Barakah Budget' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.meta.categories };
+}
 
-function CategoryList({ ledgerId, items }: { ledgerId: string; items: Category[] }) {
-  if (items.length === 0) return <EmptyState title="None yet" />;
+function CategoryList({
+  ledgerId,
+  items,
+  t,
+}: {
+  ledgerId: string;
+  items: Category[];
+  t: Dictionary;
+}) {
+  if (items.length === 0) return <EmptyState title={t.categories.noneYet} />;
   return (
     <ul className="list">
-      {items.map((c) => (
-        <li key={c.id} className="list-item">
-          <span className="list-item-title" style={{ opacity: c.archived ? 0.6 : 1 }}>
-            {c.name}
-            {c.archived && (
-              <span className="badge" style={{ marginLeft: '0.5rem' }}>
-                Archived
-              </span>
-            )}
-          </span>
-          <ArchiveButton
-            path={`/ledgers/${ledgerId}/categories/${c.id}`}
-            archived={c.archived}
-            name={c.name}
-          />
-        </li>
-      ))}
+      {items.map((c) => {
+        const name = translateDataName(c.name, t);
+        return (
+          <li key={c.id} className="list-item">
+            <span className="list-item-title" style={{ opacity: c.archived ? 0.6 : 1 }}>
+              {name}
+              {c.archived && (
+                <span className="badge" style={{ marginLeft: '0.5rem' }}>
+                  {t.common.archived}
+                </span>
+              )}
+            </span>
+            <ArchiveButton
+              path={`/ledgers/${ledgerId}/categories/${c.id}`}
+              archived={c.archived}
+              name={name}
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 export default async function CategoriesPage() {
-  const ledger = await getLedger();
+  const [ledger, { t }] = await Promise.all([getLedger(), getI18n()]);
   const categories = await getCategories(ledger.id);
   const byKind = (k: Category['kind']) =>
     categories.filter((c) => c.kind === k).sort((a, b) => Number(a.archived) - Number(b.archived));
@@ -41,28 +58,28 @@ export default async function CategoriesPage() {
   return (
     <>
       <PageHeader
-        eyebrow={`${ledger.name} budget`}
-        title="Categories"
-        description="Group spending and income the way you think about it. Archived categories stay on past transactions."
+        eyebrow={t.common.budgetEyebrow(translateDataName(ledger.name, t))}
+        title={t.meta.categories}
+        description={t.categories.intro}
       />
       <div className="split">
         <div className="grid-cards" style={{ alignItems: 'start' }}>
           <Card
-            title="Spending"
+            title={t.kinds.spending}
             labelledBy="cat-expense"
-            action={<span className="badge badge--expense">Money out</span>}
+            action={<span className="badge badge--expense">{t.kinds.moneyOut}</span>}
           >
-            <CategoryList ledgerId={ledger.id} items={byKind('EXPENSE')} />
+            <CategoryList ledgerId={ledger.id} items={byKind('EXPENSE')} t={t} />
           </Card>
           <Card
-            title="Income"
+            title={t.kinds.income}
             labelledBy="cat-income"
-            action={<span className="badge badge--income">Money in</span>}
+            action={<span className="badge badge--income">{t.kinds.moneyIn}</span>}
           >
-            <CategoryList ledgerId={ledger.id} items={byKind('INCOME')} />
+            <CategoryList ledgerId={ledger.id} items={byKind('INCOME')} t={t} />
           </Card>
         </div>
-        <Card title="Add a category" labelledBy="add-cat-title">
+        <Card title={t.categories.add} labelledBy="add-cat-title">
           <CategoryForm ledgerId={ledger.id} />
         </Card>
       </div>

@@ -5,6 +5,8 @@ import { TransactionForm } from '../../../components/ledger/transaction-form';
 import { TransactionsTable } from '../../../components/ledger/transactions-table';
 import { Card, EmptyState, PageHeader } from '../../../components/ui/blocks';
 import { Money } from '../../../components/ui/money';
+import { getI18n } from '../../../i18n/server';
+import { translateDataName } from '../../../i18n/translate';
 import { filtersToQuery, parseTransactionFilters } from '../../../lib/filters';
 import {
   getAccounts,
@@ -14,9 +16,19 @@ import {
 } from '../../../lib/ledger-data';
 import { summarize } from '../../../lib/summary';
 
-export const metadata: Metadata = { title: 'Transactions · Barakah Budget' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.meta.transactions };
+}
 
 const PAGE_SIZE = 25;
+const FILTER_LABEL = {
+  from: 'from',
+  to: 'to',
+  accountId: 'account',
+  categoryId: 'category',
+  cursor: 'cursor',
+} as const;
 
 export default async function TransactionsPage({
   searchParams,
@@ -24,7 +36,8 @@ export default async function TransactionsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { filters, invalid } = parseTransactionFilters(await searchParams);
-  const ledger = await getLedger();
+  const [ledger, { t }] = await Promise.all([getLedger(), getI18n()]);
+  const T = t.transactions;
   const [accounts, categories, page] = await Promise.all([
     getAccounts(ledger.id),
     getCategories(ledger.id),
@@ -38,9 +51,9 @@ export default async function TransactionsPage({
   return (
     <>
       <PageHeader
-        eyebrow={`${ledger.name} budget`}
-        title="Transactions"
-        description="Every taka in and out, newest first."
+        eyebrow={t.common.budgetEyebrow(translateDataName(ledger.name, t))}
+        title={t.meta.transactions}
+        description={T.intro}
       />
 
       <div className="split">
@@ -49,32 +62,30 @@ export default async function TransactionsPage({
             <TransactionFilters filters={filters} accounts={accounts} categories={categories} />
             {invalid.length > 0 && (
               <p className="field-error" role="status" style={{ marginTop: '0.75rem' }}>
-                Some filters in the link were not valid and were ignored ({invalid.join(', ')}).
+                {T.invalidFilters(invalid.map((k) => T.filters[FILTER_LABEL[k]]).join(', '))}
               </p>
             )}
           </Card>
 
           <Card
-            title={filtered ? 'Matching transactions' : 'All transactions'}
+            title={filtered ? T.matching : T.all}
             labelledBy="tx-title"
             action={
               page.items.length > 0 && (
                 <span className="cluster" style={{ gap: '0.5rem', fontSize: '0.85rem' }}>
                   <Money minor={shown.incomeMinor} currency={currency} kind="INCOME" />
                   <Money minor={shown.expenseMinor} currency={currency} kind="EXPENSE" />
-                  <span className="faint">on this page</span>
+                  <span className="faint">{T.onPage}</span>
                 </span>
               )
             }
           >
             {page.items.length === 0 ? (
-              <EmptyState
-                title={filtered ? 'No transactions match these filters' : 'No transactions yet'}
-              >
+              <EmptyState title={filtered ? T.noMatch : T.noneYet}>
                 {filtered ? (
-                  <Link href="/transactions">Clear filters</Link>
+                  <Link href="/transactions">{T.clearFilters}</Link>
                 ) : (
-                  <p>Record your first income or expense with the form.</p>
+                  <p>{T.noneYetBody}</p>
                 )}
               </EmptyState>
             ) : (
@@ -84,21 +95,17 @@ export default async function TransactionsPage({
                 items={page.items}
                 accounts={accounts}
                 categories={categories}
-                caption={filtered ? 'Filtered transactions' : 'All transactions'}
+                caption={filtered ? T.filteredCaption : T.all}
               />
             )}
             {(cursor || page.nextCursor) && (
-              <nav
-                aria-label="Pages"
-                className="cluster"
-                style={{ justifyContent: 'space-between', marginTop: '1rem' }}
-              >
+              <nav aria-label={T.pages} className="cluster pager">
                 {cursor ? (
                   <Link
                     href={`/transactions?${filtersToQuery(withoutCursor)}`}
                     className="btn btn--ghost btn--sm"
                   >
-                    ← Back to newest
+                    {T.newest}
                   </Link>
                 ) : (
                   <span />
@@ -108,7 +115,7 @@ export default async function TransactionsPage({
                     href={`/transactions?${filtersToQuery({ ...withoutCursor, cursor: page.nextCursor })}`}
                     className="btn btn--secondary btn--sm"
                   >
-                    Older →
+                    {T.older}
                   </Link>
                 )}
               </nav>
@@ -116,7 +123,7 @@ export default async function TransactionsPage({
           </Card>
         </div>
 
-        <Card title="Add a transaction" labelledBy="add-tx-title">
+        <Card title={T.add} labelledBy="add-tx-title">
           <TransactionForm
             ledgerId={ledger.id}
             currency={currency}

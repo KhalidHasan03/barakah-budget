@@ -2,11 +2,14 @@
 
 import { CategorySchema } from '@barakah/shared';
 import type { FormEvent } from 'react';
+import { useI18n } from '../../i18n/client';
 import { browserApi } from '../../lib/browser-api';
 import { FormAlert, SelectField, TextField } from '../ui/field';
 import { useMutation } from './use-mutation';
 
 export function CategoryForm({ ledgerId }: { ledgerId: string }) {
+  const { t } = useI18n();
+  const F = t.categories.form;
   const { busy, message, errors, run } = useMutation();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -25,19 +28,19 @@ export function CategoryForm({ ledgerId }: { ledgerId: string }) {
   return (
     <form className="form" onSubmit={onSubmit} noValidate aria-busy={busy}>
       <TextField
-        label="Name"
+        label={t.common.name}
         name="name"
         required
-        placeholder="e.g. Zakat, Eid gifts"
+        placeholder={F.namePlaceholder}
         error={errors.name}
       />
-      <SelectField label="Used for" name="kind" defaultValue="EXPENSE" error={errors.kind}>
-        <option value="EXPENSE">Spending (money out)</option>
-        <option value="INCOME">Income (money in)</option>
+      <SelectField label={F.usedFor} name="kind" defaultValue="EXPENSE" error={errors.kind}>
+        <option value="EXPENSE">{F.expenseOption}</option>
+        <option value="INCOME">{F.incomeOption}</option>
       </SelectField>
       <FormAlert message={message} />
       <button type="submit" className="btn" disabled={busy}>
-        {busy ? 'Adding…' : 'Add category'}
+        {busy ? t.common.adding : F.submit}
       </button>
     </form>
   );
